@@ -1,0 +1,21 @@
+{
+  "protocolVersion": "1.0",
+  "nativeId": "99881",
+  "direction": "inbound",
+  "connectionId": "conn_01J0A1B2C3D4E5F6G7H8J9K0M",
+  "conversation": {
+    "conversationId": "conv_01J0A1B2C3D4E5F6G7H8J9K0M",
+    "kind": "dm",
+    "nativeId": "123456789",
+    "threadId": null
+  },
+  "sender": {
+    "senderId": "contact_01J0A1B2C3D4E5F6G7H8J9K0M",
+    "isSelf": false
+  },
+  "segments": [
+    { "type": "text", "text": "你好" }
+  ],
+  "text": "你好",
+  "receivedAt": "2026-11-13T10:00:00.120Z"
+}

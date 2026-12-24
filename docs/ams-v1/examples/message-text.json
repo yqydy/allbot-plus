@@ -1,0 +1,31 @@
+{
+  "protocolVersion": "1.0",
+  "messageId": "msg_01J0A1B2C3D4E5F6G7H8J9K0M",
+  "nativeId": "99881",
+  "direction": "inbound",
+  "connectionId": "conn_01J0A1B2C3D4E5F6G7H8J9K0M",
+  "conversation": {
+    "conversationId": "conv_01J0A1B2C3D4E5F6G7H8J9K0M",
+    "kind": "dm",
+    "nativeId": "123456789",
+    "threadId": null,
+    "title": "张三"
+  },
+  "sender": {
+    "senderId": "contact_01J0A1B2C3D4E5F6G7H8J9K0M",
+    "nativeId": "123456789",
+    "name": "张三",
+    "isSelf": false,
+    "type": "user"
+  },
+  "segments": [
+    { "type": "text", "text": "你好" }
+  ],
+  "text": "你好",
+  "replyTo": null,
+  "occurredAt": "2026-11-13T10:00:00.000Z",
+  "receivedAt": "2026-11-13T10:00:00.120Z",
+  "editedAt": null,
+  "extensions": {},
+  "rawRef": null
+}

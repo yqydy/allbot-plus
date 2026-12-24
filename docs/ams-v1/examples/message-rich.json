@@ -1,0 +1,49 @@
+{
+  "protocolVersion": "1.0",
+  "messageId": "msg_01J0R1C2H3M4E5D6I7A8G9E0S",
+  "nativeId": "99882",
+  "direction": "inbound",
+  "connectionId": "conn_01J0A1B2C3D4E5F6G7H8J9K0M",
+  "conversation": {
+    "conversationId": "conv_01J0A1B2C3D4E5F6G7H8J9K0M",
+    "kind": "group",
+    "nativeId": "7654321",
+    "threadId": null,
+    "title": "项目群"
+  },
+  "sender": {
+    "senderId": "contact_01J0R1C2H3M4E5D6I7A8G9E0S",
+    "nativeId": "22334455",
+    "name": "李四",
+    "isSelf": false,
+    "type": "user"
+  },
+  "segments": [
+    { "type": "mention", "userId": "user_01J0M3N5T6I7O8N9S0E1G2M3N", "name": "王五" },
+    { "type": "text", "text": " 你看下这张图" },
+    {
+      "type": "image",
+      "media": {
+        "kind": "url",
+        "url": "https://example.com/order.png",
+        "mime": "image/png",
+        "size": 183442,
+        "width": 720,
+        "height": 1280
+      },
+      "alt": "订单截图"
+    }
+  ],
+  "text": "@王五 你看下这张图[图片]",
+  "replyTo": {
+    "messageId": "msg_01J0R1C2H3M4E5D6I7A8G9E0T",
+    "nativeMessageId": "99880",
+    "mode": "quote",
+    "fallbackText": "> 上一张订单截图"
+  },
+  "occurredAt": "2026-11-13T10:01:00.000Z",
+  "receivedAt": "2026-11-13T10:01:00.150Z",
+  "editedAt": null,
+  "extensions": {},
+  "rawRef": null
+}

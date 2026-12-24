@@ -1,0 +1,1885 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>AMS v1 消息协议架构 · AllBot</title>
+<style>
+  :root { --paper:#f6f5ef; --surface:#fffef9; --ink:#1c2c23; --muted:#4d5d52; --line:#d7ded4; --green:#225842; --green-light:#e8f0e7; --rust:#9a462c; --sans:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; --serif:"Songti SC",SimSun,Georgia,serif; --mono:"Cascadia Mono",Consolas,ui-monospace,monospace; }
+  html { scrollbar-gutter: stable; }
+  *, *::before, *::after { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:linear-gradient(180deg,#edf2ea 0,var(--paper) 340px); color:var(--ink); font:15px/1.65 var(--sans); }
+  main { width:min(1200px,100%); margin:auto; padding:36px 30px 32px; }
+  h1,h2,h3,p { margin:0; }
+  h1 { font:700 clamp(28px,4.2vw,48px)/1.16 var(--serif); }
+  h2 { font-size:clamp(20px,3vw,28px); line-height:1.35; }
+  h3 { font-size:16px; line-height:1.4; }
+  a { color:var(--green); text-underline-offset:4px; }
+  code,pre { font-family:var(--mono); }
+  code { overflow-wrap:anywhere; font-size:.91em; }
+  button,input,select { font:inherit; color:inherit; min-height:40px; border:1px solid var(--line); border-radius:5px; background:var(--surface); }
+  button { padding:6px 12px; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--green); }
+  button:disabled { cursor:default; opacity:.55; }
+  :focus-visible { outline:2px solid var(--green); outline-offset:3px; }
+  .masthead p,.introduction,.hint { color:var(--muted); }
+  .masthead p { margin-top:9px; }
+  .masthead::after { content:""; display:block; width:76px; height:4px; margin-top:15px; border-radius:2px; background:linear-gradient(90deg,var(--green),var(--rust)); }
+  .tabs { display:flex; flex-wrap:wrap; margin:25px 0 22px; border-bottom:1px solid var(--line); }
+  .tabs button { min-width:0; padding-inline:18px; border:0; border-bottom:3px solid transparent; border-radius:0; background:transparent; font-weight:600; white-space:nowrap; }
+  .tabs button:hover { color:var(--green); background:#eef3ee; }
+  .tabs [aria-selected=true] { border-bottom-color:var(--green); border-radius:6px 6px 0 0; background:var(--green-light); color:var(--green); }
+  .card { min-width:0; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
+  .card-pad { padding:20px; }
+  .section-title { margin-bottom:15px; }
+  .introduction { margin-top:5px; }
+  .toolbar,.choices { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .toolbar { justify-content:space-between; margin-bottom:9px; }
+  .choices button { font-size:14px; }
+  .choices button[aria-pressed=true] { color:var(--green); background:var(--green-light); border-color:var(--green); font-weight:700; }
+  #play { font-size:13px; }
+  .map { position:relative; width:100%; aspect-ratio:820/176; margin-bottom:10px; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .node { position:absolute; left:calc(var(--x)/820*100%); top:22.7273%; width:20.2439%; height:54.5455%; padding:8px 11px; text-align:left; border:1px solid transparent; border-radius:0; background:transparent; }
+  .node strong,.node small { display:block; }
+  .node strong { font-size:clamp(13px,1.7vw,17px); line-height:1.36; }
+  .node small { margin-top:5px; color:var(--muted); font-size:12px; line-height:1.35; }
+  .node[aria-pressed=true] { outline:2px solid var(--rust); outline-offset:-1px; }
+  .node:focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+  [data-renderer=fallback] .node { background:var(--surface); border-color:var(--line); }
+  [data-renderer=fallback] .node:not([data-end])::after { content:"→"; position:absolute; left:106%; top:31%; color:var(--green); }
+  .inspector { padding-top:15px; border-top:1px solid var(--line); }
+  .inspector h3 { margin-bottom:5px; }
+  .inspector p { color:var(--muted); }
+  #detail-out { display:block; margin-top:7px; color:var(--green); font-size:13px; }
+  .section-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+  .tree-tools { display:flex; gap:7px; }
+  .tree-tools button { min-height:34px; padding:4px 12px; font-size:13px; }
+  .segment-tree { margin-top:15px; }
+  #fields > .hint { margin-top:7px; font-size:13px; }
+  .segment-tree summary { width:100%; list-style:none; color:var(--ink); }
+  .segment-tree summary::-webkit-details-marker { display:none; }
+  .seg-group { border-top:1px solid var(--line); }
+  .seg-group > summary { display:flex; align-items:center; gap:8px; margin-left:-14px; padding:11px 8px 11px 11px; border-left:3px solid var(--accent,var(--green)); background:linear-gradient(90deg,var(--accent-soft,var(--green-light)),transparent 72%); font-size:14px; font-weight:700; transition:background .12s; }
+  .seg-group > summary:hover { background:var(--accent-soft,var(--green-light)); }
+  .seg-group > summary::before,.seg-item > summary::before { content:"\25B8"; width:12px; flex:none; color:var(--accent,var(--green)); font-size:11px; transition:transform .15s; }
+  .seg-group[open] > summary::before,.seg-item[open] > summary::before,.media-tree[open] > summary::before { transform:rotate(90deg); }
+  .media-tree > summary::before { content:"\25B8"; margin-right:6px; color:var(--accent,var(--green)); font-size:11px; display:inline-block; transition:transform .15s; }
+  .seg-count { padding:1px 8px; border-radius:999px; background:var(--accent-soft,var(--green-light)); color:var(--accent,var(--green)); font-size:11px; font-weight:700; }
+  .seg-list { margin:0 0 8px 5px; padding:0 0 0 14px; border-left:1px solid var(--accent-line,var(--line)); list-style:none; }
+  .seg-item { border-top:1px dashed var(--line); }
+  .seg-item:first-child { border-top:0; }
+  .seg-item > summary { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; margin-left:-6px; padding:8px 6px; border-radius:6px; font-weight:400; cursor:pointer; transition:background .12s; }
+  .seg-item > summary:hover { background:var(--accent-soft,var(--green-light)); }
+  .seg-item > summary code { color:var(--accent,var(--green)); font-size:14px; font-weight:700; }
+  .seg-item > summary .seg-hint { color:var(--muted); font-size:13px; font-weight:400; }
+  .tag { padding:1px 6px; border-radius:4px; font-size:11px; font-weight:700; }
+  .tag.inbound { background:#f0ece6; color:#7a5a3a; }
+  .seg-detail { margin:2px 0 14px 15px; padding:13px 16px 16px; border:1px solid var(--line); border-left:3px solid var(--accent,#83a58e); border-radius:6px; background:linear-gradient(180deg,var(--accent-soft,var(--surface)),var(--surface) 150px); box-shadow:0 1px 0 #172b220a; }
+  .seg-meaning { color:var(--ink); font-size:14px; }
+  .detail-label { display:flex; align-items:center; gap:7px; margin:12px 0 3px; color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.04em; }
+  .detail-label::before { content:""; width:16px; height:3px; border-radius:2px; background:var(--accent,#83a58e); }
+  .field { padding:7px 0; border-top:1px dashed var(--line); }
+  .field:first-of-type { border-top:0; }
+  .field-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .field-head code { font-size:13px; font-weight:700; }
+  .shape { padding:0 5px; border:1px solid var(--line); border-radius:4px; background:var(--paper); color:var(--muted); font:11px/1.6 var(--mono); }
+  .shape--media { color:#40557d; border-color:#c6d0e2; background:#eef2f8; }
+  .shape--num { color:#8a5a10; border-color:#e2d3b3; background:#f9f2e4; }
+  .shape--enum { color:#6d5a8c; border-color:#d7cee6; background:#f4f0f9; }
+  .shape--obj { color:#2f6d7a; border-color:#c7dde1; background:#eaf2f4; }
+  .req,.opt { font-size:11px; font-weight:700; }
+  .req { color:var(--rust); }
+  .opt { color:var(--muted); }
+  .field p { margin-top:1px; color:var(--muted); font-size:13px; line-height:1.55; }
+  .media-tree { margin-top:10px; padding-top:9px; border-top:1px solid var(--line); }
+  .media-tree > summary { width:fit-content; color:var(--accent,var(--green)); font-size:13px; font-weight:700; }
+  .media-tree .field-list { margin:8px 0 0 11px; padding-left:13px; border-left:1px solid var(--line); }
+  .seg-detail pre { max-height:none; margin-top:11px; }
+  .detail-columns { display:grid; gap:0 26px; }
+  @media (min-width:1200px) {
+    .detail-columns { grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr); align-items:start; }
+  }
+  .seg-detail .hint { margin-top:9px; font-size:13px; }
+  .json-tree {
+    margin-top:16px;
+    padding:14px 16px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:#fbfbf7;
+    font:12.5px/1.75 var(--mono);
+    overflow:auto;
+  }
+  .json-tree details { margin:0; }
+  .json-tree summary {
+    display:flex;
+    align-items:baseline;
+    gap:5px;
+    width:100%;
+    padding:1px 0;
+    list-style:none;
+    color:var(--ink);
+    font-weight:400;
+    cursor:pointer;
+  }
+  .json-tree summary::-webkit-details-marker { display:none; }
+  .json-tree summary::before {
+    content:"▸";
+    flex:none;
+    width:12px;
+    color:var(--muted);
+    font-size:11px;
+    transition:transform .12s;
+  }
+  .json-tree details[open] > summary::before { transform:rotate(90deg); }
+  .jt-children {
+    margin-left:15px;
+    padding-left:10px;
+    border-left:1px dashed #d7ded4;
+  }
+  .jt-row { display:flex; align-items:baseline; gap:5px; padding:1px 0; }
+  .jt-row::before { content:""; flex:none; width:12px; }
+  .jt-key { color:var(--green); }
+  .jt-label { color:var(--rust); }
+  .jt-str { color:var(--rust); overflow-wrap:anywhere; }
+  .jt-num { color:#2f6d7a; }
+  .jt-bool { color:#6d5a8c; }
+  .jt-null { color:#8a8f88; }
+  .jt-brace { color:var(--muted); }
+  .jt-meta { color:#8a8f88; font-size:11.5px; }
+  .jt-doc { margin-left:auto; padding-left:12px; color:#8a8f88; font-size:11.5px; white-space:nowrap; flex:none; }
+  .jt-close { padding-left:12px; color:var(--muted); }
+  .jt-toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .field--collapsible { padding:0; border-top:1px dashed var(--line); }
+  .field--collapsible > summary { padding:7px 0; cursor:pointer; list-style:none; }
+  .field--collapsible > summary::-webkit-details-marker { display:none; }
+  .field--collapsible > summary::after { content:"+"; margin-left:auto; color:var(--muted); font-size:12px; font-weight:700; }
+  .field--collapsible[open] > summary::after { content:"−"; }
+  .field--collapsible > p { padding:0 0 7px; }
+  .jkey { color:var(--green); }
+  .jstr { color:var(--rust); }
+  .jnum { color:#8a5a10; }
+  .jlit { color:#5d4b86; }
+  .jpunc { color:#71796f; }
+  .key-list { margin:12px 0 16px; padding-left:22px; color:var(--muted); }
+  .key-list li+li { margin-top:6px; }
+  .secondary { margin-top:14px; padding-top:13px; border-top:1px solid var(--line); }
+  summary { width:fit-content; cursor:pointer; color:var(--green); font-weight:700; }
+  .sandbox-tools { display:flex; flex-wrap:wrap; gap:12px; margin:13px 0 8px; }
+  .sandbox-tools label { display:grid; gap:4px; color:var(--muted); font-size:13px; font-weight:600; min-width:0; }
+  .sandbox-tools label:first-child { flex:1 1 215px; }
+  .sandbox-tools select { min-width:0; width:100%; padding:6px 9px; color:var(--ink); }
+  .result { margin-top:9px; color:var(--green); font-weight:600; }
+  pre { max-height:300px; margin:9px 0 0; padding:12px; overflow:auto; background:#f0f3ed; border:1px solid var(--line); border-radius:5px; font-size:13px; }
+  .channel-steps { margin:0; padding-left:22px; color:var(--muted); }
+  .channel-steps li { margin:7px 0; padding-left:3px; }
+  .channel-steps strong { color:var(--ink); }
+  .channel-note { margin:15px 0 4px; color:var(--muted); }
+  .channel-demo { margin-top:13px; }
+  .channel-fields h3 { margin:15px 0 6px; }
+  .channel-fields dl { margin:0; }
+  .channel-fields dl div { display:grid; grid-template-columns:minmax(0, 260px) minmax(0, 1fr); gap:5px 15px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .channel-fields dd { margin:0; color:var(--muted); }
+  footer { display:flex; gap:14px; flex-wrap:wrap; margin-top:26px; color:var(--muted); font-size:13px; }
+  .reference-link { padding:0; min-height:0; border:0; background:none; color:var(--green); font:inherit; text-decoration:underline; text-underline-offset:4px; }
+  .reference { width:min(960px,calc(100% - 24px)); max-height:88vh; padding:0; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); }
+  .reference[open] { display:flex; flex-direction:column; }
+  .reference::backdrop { background:#172b2266; }
+  .reference-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:14px 18px; border-bottom:1px solid var(--line); }
+  .reference-header h2 { font-size:19px; }
+  .reference-actions { display:flex; align-items:center; gap:13px; font-size:13px; }
+  .reference-body { min-height:0; overflow:auto; padding:17px 20px 24px; }
+  .reference-body .document-title { margin:0 0 14px; font-size:24px; }
+  .reference-body h3,.reference-body h4 { margin:15px 0 7px; }
+  .reference-body p,.reference-body ul,.reference-body ol,.reference-body blockquote { margin:7px 0; }
+  .reference-body blockquote { padding-left:10px; border-left:3px solid var(--line); color:var(--muted); }
+  .reference-body pre { max-height:none; }
+  .reference-table { overflow-x:auto; }
+  .reference-table table { width:100%; border-collapse:collapse; font-size:13px; }
+  .reference-table th,.reference-table td { padding:7px 9px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+  .reference-table th { background:var(--green-light); }
+  /* 全页色彩层次：卡片、列表、节点、弹窗与页脚共用一套强调色 */
+  .card { background:linear-gradient(180deg,#f3f7f2 0,var(--surface) 130px); }
+  .card h3 { display:flex; align-items:center; gap:8px; }
+  .card h3::before { content:""; width:4px; height:15px; border-radius:2px; background:var(--green); }
+  .key-list li::marker { color:var(--green); }
+  .channel-steps li::marker { color:var(--green); font-weight:700; }
+  .channel-fields dt code { color:var(--green); }
+  .channel-fields dl div:nth-child(odd) { background:#f4f7f2; border-radius:4px; padding-inline:9px; }
+  details.secondary > summary { padding:6px 12px; border:1px solid var(--line); border-radius:6px; background:#eef2ea; transition:border-color .12s,background .12s; }
+  details.secondary > summary:hover { border-color:var(--green); background:var(--green-light); }
+  .result[data-state=error] { color:var(--rust); }
+  .result[data-state=warn] { color:#8a6326; }
+  .seg-detail pre.json { border-left:3px solid var(--accent,#83a58e); }
+  .node[data-node=source] strong,.node[data-node=inAdapter] strong,.node[data-node=target] strong { color:var(--rust); }
+  .node[data-node=message] strong,.node[data-node=events] strong { color:var(--green); }
+  .node[data-node=command] strong,.node[data-node=capability] strong { color:#40557d; }
+  .node[data-node=queue] strong { color:#8a6326; }
+  .inspector h3 { display:flex; align-items:center; gap:8px; color:var(--green); }
+  .inspector h3::before { content:""; width:4px; height:15px; border-radius:2px; background:currentColor; }
+  .reference-header { background:linear-gradient(90deg,#eef3ec,var(--surface)); }
+  .reference-body .document-title { border-left:4px solid var(--green); padding-left:10px; }
+  footer .reference-link { padding:4px 12px; border:1px solid var(--line); border-radius:999px; background:var(--surface); text-decoration:none; transition:border-color .12s,background .12s; }
+  footer .reference-link:hover { border-color:var(--green); background:var(--green-light); }
+  @media (max-width:760px) {
+    main { padding:24px 16px; }
+    .masthead p { font-size:14px; }
+    .tabs { margin-top:18px; }
+    .tabs button { flex:1 1 auto; padding-inline:6px; font-size:14px; }
+    .card-pad { padding:14px; }
+    .map { aspect-ratio:360/420; }
+    .node { left:6.6667%; top:calc(var(--mobile-y)/420*100%); width:86.6667%; height:17.619%; }
+    .node strong { font-size:16px; }
+    [data-renderer=fallback] .node:not([data-end])::after { content:"↓"; left:48%; top:100%; }
+    .seg-detail { margin-left:8px; padding:12px; }
+    .tree-tools { width:100%; }
+    .channel-fields dl div { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <h1>AMS v1 消息协议</h1>
+      <p>把不同渠道的消息统一为一套收发格式。</p>
+    </header>
+    <nav class="tabs" id="protocol-tabs" role="tablist" aria-label="协议主题">
+      <button id="tab-architecture" role="tab" aria-selected="true" aria-controls="architecture" data-page="architecture">收发架构</button>
+      <button id="tab-message" role="tab" aria-selected="false" aria-controls="message" data-page="message" tabindex="-1">消息示例</button>
+      <button id="tab-message-fields" role="tab" aria-selected="false" aria-controls="message-fields" data-page="message-fields" tabindex="-1">消息字段</button>
+      <button id="tab-fields" role="tab" aria-selected="false" aria-controls="fields" data-page="fields" tabindex="-1">消息段类型</button>
+      <button id="tab-extensions" role="tab" aria-selected="false" aria-controls="extensions" data-page="extensions" tabindex="-1">扩展字段</button>
+      <button id="tab-channels" role="tab" aria-selected="false" aria-controls="channels" data-page="channels" tabindex="-1">渠道接入</button>
+    </nav>
+
+    <section id="architecture" role="tabpanel" aria-labelledby="tab-architecture">
+      <div class="card card-pad">
+        <div class="toolbar">
+          <div class="choices" id="flow-choices" role="group" aria-label="消息方向">
+            <button data-view="in" aria-pressed="true">入站</button>
+            <button data-view="out" aria-pressed="false">出站</button>
+          </div>
+          <button id="play" aria-pressed="false">播放流向</button>
+        </div>
+        <p id="renderer-status" class="hint" role="status" hidden></p>
+        <div class="map" id="map" data-renderer="fallback">
+          <canvas id="gl-canvas" aria-hidden="true"></canvas>
+          <button class="node" data-node="source" data-lane="in" style="--x:24;--mobile-y:22" aria-pressed="false"><strong>来源渠道</strong><small>平台原始消息</small></button>
+          <button class="node" data-node="inAdapter" data-lane="in" style="--x:224;--mobile-y:122" aria-pressed="false"><strong>入站适配器</strong><small>翻译平台字段</small></button>
+          <button class="node" data-node="message" data-lane="in" style="--x:424;--mobile-y:222" aria-pressed="true"><strong>Core 归一化</strong><small>校验、去重、保留扩展</small></button>
+          <button class="node" data-node="events" data-lane="in" data-end style="--x:624;--mobile-y:322" aria-pressed="false"><strong>收件箱与事件</strong><small>读出统一消息</small></button>
+          <button class="node" data-node="command" data-lane="out" style="--x:24;--mobile-y:22" aria-pressed="false" hidden><strong>发送命令</strong><small>目标、内容和策略</small></button>
+          <button class="node" data-node="queue" data-lane="out" style="--x:224;--mobile-y:122" aria-pressed="false" hidden><strong>Outbox 队列</strong><small>保存待发命令</small></button>
+          <button class="node" data-node="capability" data-lane="out" style="--x:424;--mobile-y:222" aria-pressed="false" hidden><strong>检查目标能力</strong><small>原样发送、降级或拒绝</small></button>
+          <button class="node" data-node="target" data-lane="out" data-end style="--x:624;--mobile-y:322" aria-pressed="false" hidden><strong>出站适配器</strong><small>发送给目标渠道</small></button>
+        </div>
+        <aside class="inspector" aria-label="当前节点" aria-live="polite">
+          <h3 id="detail-title">Core 归一化</h3>
+          <p id="detail-copy">生成内部消息 ID，按连接和会话去重，把合法的自描述扩展随消息保存。</p>
+          <span id="detail-out">输出 · Message 和持久化事件</span>
+        </aside>
+      </div>
+    </section>
+
+    <section id="message" role="tabpanel" aria-labelledby="tab-message" hidden>
+      <div class="section-head">
+        <div class="section-title">
+          <h2>消息示例</h2>
+          <p class="introduction">一条消息如何同时承载回复、文件、图片、表情、卡片与平台专属卡片。顶层字段描述整条消息，<code>segments</code> 按顺序承载内容；回复是消息级 <code>replyTo</code> 字段，不是段。</p>
+        </div>
+        <div class="tree-tools" role="group" aria-label="消息 JSON 树的展开状态">
+          <button type="button" id="message-expand">全部展开</button>
+          <button type="button" id="message-collapse">全部收起</button>
+          <button type="button" id="message-copy">复制 JSON</button>
+        </div>
+      </div>
+      <div class="json-tree" id="message-example-tree" aria-label="完整消息 JSON 树"></div>
+    </section>
+
+    <section id="message-fields" role="tabpanel" aria-labelledby="tab-message-fields" hidden>
+      <div class="section-head">
+        <h2>消息级字段</h2>
+        <div class="tree-tools" role="group" aria-label="消息字段树的展开状态">
+          <button type="button" id="message-fields-expand">全部展开</button>
+          <button type="button" id="message-fields-collapse">全部收起</button>
+        </div>
+      </div>
+      <p class="introduction">消息对象顶层的字段，按职责分组。点击分组展开字段，点击字段查看类型、是否必填、说明与 JSON 片段。</p>
+      <div class="segment-tree" id="message-fields-tree" aria-label="消息级字段"></div>
+    </section>
+
+    <section id="fields" role="tabpanel" aria-labelledby="tab-fields" hidden>
+      <div class="section-head">
+        <h2 id="segment-title">消息段类型</h2>
+        <div class="tree-tools" role="group" aria-label="消息段树的展开状态">
+          <button type="button" id="tree-expand">全部展开</button>
+          <button type="button" id="tree-collapse">全部收起</button>
+        </div>
+      </div>
+      <p class="introduction">这些是 <code>segments[].type</code> 的取值。出站命令可提交 <strong id="outbound-type-count"></strong> 类。<code>unsupported</code> 仅用于入站兜底。实际能否原样发送取决于字段是否合法以及目标渠道声明的能力。点击分组展开类型，点击类型查看字段说明与 JSON 段。</p>
+      <p class="hint">所有段共享 <code>type</code>（必填）、<code>id</code>（段稳定标识）与 <code>extensions</code>（扩展入口，见「扩展字段」）；<code>sticker</code> 的 <code>id</code> 例外，是平台表情 ID。回复/引用属于消息级 <code>replyTo</code>，见「消息示例」。</p>
+      <div class="segment-tree" id="segment-types" aria-label="协议支持的消息段类型"></div>
+    </section>
+
+    <section id="extensions" role="tabpanel" aria-labelledby="tab-extensions" hidden>
+      <div class="section-title"><h2>扩展字段</h2><p class="introduction">用 <code>extensions</code> 携带附加字段，用 <code>custom</code> 表达平台专属正文。</p></div>
+      <div class="card card-pad">
+        <h3>一个扩展条目需要什么</h3>
+        <ul class="key-list">
+          <li><code>命名空间.字段名</code> 用来标识字段，例如 <code>x-acme.order-id</code>。</li>
+          <li><code>description</code> 必填，用中文说明业务含义和来源，不能写「额外信息」。</li>
+          <li><code>value</code> 放实际 JSON 值；单个扩展 ≤ 32 KiB，整条消息的扩展总和 ≤ 128 KiB。</li>
+          <li><code>schema</code> 可选，写 <code>&lt;namespace&gt;.&lt;name&gt;.v&lt;major&gt;</code> 或绝对 URL，便于消费者识别结构。</li>
+          <li><code>visibility</code> 与 <code>fallbackText</code>：<code>private</code> 只允许原连接查看，<code>public</code> 可对外交付；降级时使用 <code>fallbackText</code>。</li>
+        </ul>
+        <p class="hint">出站时在 <code>Outgoing.extensions</code> 或段级 <code>extensions</code> 显式提交；目标通过 <code>capabilities.extensions.send</code> 声明接受的完整键名，私有扩展不会对外交付。</p>
+        <details class="secondary">
+          <summary>查看扩展 JSON</summary>
+          <pre id="extension-example" aria-label="有效的扩展 JSON"></pre>
+        </details>
+        <details class="secondary">
+          <summary>查看 custom 段结构</summary>
+          <p class="introduction">必须提供平台、Schema、描述、内容对象和降级文本。原样发送要求平台和 Schema 与目标能力匹配。</p>
+          <pre id="custom-example" aria-label="有效的自定义内容段 JSON"></pre>
+        </details>
+        <details class="secondary" id="extension-trial">
+          <summary>试验发送策略</summary>
+          <div class="sandbox-tools">
+            <label>输入情况<select id="extension-scenario"></select></label>
+            <label>降级策略<select id="extension-policy"><option value="reject">拒绝 · reject</option><option value="text">转文本 · text</option><option value="drop">省略 · drop</option></select></label>
+          </div>
+          <p class="result" id="extension-result" role="status"></p>
+          <details class="secondary">
+            <summary>查看输入与结果 JSON</summary>
+            <pre id="extension-shape" aria-label="试验的输入 JSON"></pre>
+            <pre id="extension-output" aria-label="Core 处理结果"></pre>
+          </details>
+        </details>
+      </div>
+    </section>
+
+    <section id="channels" role="tabpanel" aria-labelledby="tab-channels" hidden>
+      <div class="section-title"><h2>渠道接入</h2><p class="introduction">内置协议直接填配置即可，例如 OneBot 11（QQ 协议端 HTTP/WS）和 OpenIM Server（webhook 入站 + REST 出站）；未内置的系统使用独立的 <code>x-*</code> 渠道身份接入 AllBot。</p></div>
+      <div class="card card-pad">
+        <ol class="channel-steps">
+          <li><strong>登记渠道。</strong> 在 <code>http.channels</code> 中指定唯一的 <code>x-*</code> 渠道 ID。</li>
+          <li><strong>绑定账号。</strong> 配置监听端口、token、回发地址和可收发的内容。</li>
+          <li><strong>接入收发。</strong> 重启 AllBot，外部系统通过通用 HTTP 或自己的桥接服务对接 AMS。</li>
+        </ol>
+        <p class="channel-note">未登记的目标无法发送。遇到已接入渠道传来的未知内容段，AllBot 用 <code>unsupported</code> 保留消息位置和描述。</p>
+        <details class="secondary channel-fields" id="channel-field-help">
+          <summary>查看渠道接入字段说明</summary>
+          <h3>渠道</h3>
+          <dl>
+            <div><dt><code>http.channels</code></dt><dd>外部 HTTP 渠道配置列表。每项登记一个独立渠道。</dd></div>
+            <div><dt><code>id</code></dt><dd>唯一渠道 ID，以 <code>x-</code> 开头，例如 <code>x-acme-orders</code>。</dd></div>
+            <div><dt><code>label</code></dt><dd>界面上显示的名称。省略时使用渠道 ID。</dd></div>
+            <div><dt><code>platform</code></dt><dd>用于匹配 <code>custom.platform</code> 的平台标识。省略时使用渠道 ID。</dd></div>
+          </dl>
+          <h3>账号与连接</h3>
+          <dl>
+            <div><dt><code>accounts</code></dt><dd>这个渠道下的账号配置列表，至少提供一个账号。</dd></div>
+            <div><dt><code>accounts[].id</code></dt><dd>账号在该渠道内的唯一标识，例如 <code>shop</code>。</dd></div>
+            <div><dt><code>accounts[].host</code></dt><dd>AllBot 的监听地址。默认 <code>127.0.0.1</code>。</dd></div>
+            <div><dt><code>accounts[].port</code></dt><dd>AllBot 接收消息的端口，例如 <code>8789</code>。省略或填 <code>0</code> 时由系统分配。</dd></div>
+            <div><dt><code>accounts[].path</code></dt><dd>入站请求路径。默认 <code>/inbound</code>。</dd></div>
+            <div><dt><code>accounts[].token</code></dt><dd>该账号的入站凭据。外部系统通过 <code>x-allbot-token</code> 请求头提交。</dd></div>
+            <div><dt><code>accounts[].replyUrl</code></dt><dd>AllBot 回发消息的 HTTP 地址。省略时该账号只接收入站消息。</dd></div>
+          </dl>
+          <h3>渠道能力</h3>
+          <dl>
+            <div><dt><code>capabilities</code></dt><dd>渠道声明的能力，适用于该渠道下的账号。</dd></div>
+            <div><dt><code>capabilities.chatTypes</code></dt><dd>支持的会话种类。<code>dm</code> 是单聊，<code>group</code> 是群聊。</dd></div>
+            <div><dt><code>capabilities.segments.receive</code></dt><dd>声明该渠道可接收哪些消息段类型。</dd></div>
+            <div><dt><code>capabilities.segments.send</code></dt><dd>声明该渠道可向目标发送哪些消息段类型。</dd></div>
+            <div><dt><code>capabilities.custom</code></dt><dd>可原样发送的完整自定义 Schema，例如 <code>x-acme-orders.card.v1</code>。平台标识也须匹配。</dd></div>
+            <div><dt><code>capabilities.extensions.send</code></dt><dd>可原样交付的完整扩展键，例如 <code>x-acme.order-id</code>。</dd></div>
+          </dl>
+        </details>
+        <details class="secondary">
+          <summary>查看渠道配置和处理示例</summary>
+          <div class="channel-demo">
+            <div class="choices" id="channel-choices" role="group" aria-label="接入示例">
+              <button data-demo="registered" aria-pressed="true">配置后注册</button>
+              <button data-demo="onebot" aria-pressed="false">OneBot 协议</button>
+              <button data-demo="openim" aria-pressed="false">OpenIM 协议</button>
+              <button data-demo="unknown" aria-pressed="false">未登记渠道</button>
+              <button data-demo="segment" aria-pressed="false">未知入站段</button>
+            </div>
+            <p class="result" id="channel-result" role="status"></p>
+            <pre id="channel-output" aria-label="接入 JSON 示例"></pre>
+          </div>
+        </details>
+        <p class="channel-note"><button class="reference-link" type="button" data-reference="http">查看 HTTP 接入说明</button> · <button class="reference-link" type="button" data-reference="onebot">查看 OneBot 接入说明</button> · <button class="reference-link" type="button" data-reference="openim">查看 OpenIM 接入说明</button></p>
+      </div>
+    </section>
+
+    <footer>
+      <button class="reference-link" type="button" data-reference="protocol">协议正文</button>
+      <button class="reference-link" type="button" data-reference="schema">JSON Schema</button>
+    </footer>
+    <noscript><p>启用 JavaScript 可查看内嵌协议和交互图。</p></noscript>
+  </main>
+  <dialog class="reference" id="reference-viewer" aria-labelledby="reference-title">
+    <div class="reference-header">
+      <h2 id="reference-title"></h2>
+      <div class="reference-actions">
+        <a id="reference-download">下载原文件</a>
+        <form method="dialog"><button autofocus>关闭</button></form>
+      </div>
+    </div>
+    <div class="reference-body" id="reference-body" tabindex="0"></div>
+  </dialog>
+<script id="ams-data" type="application/json">
+{"segmentTypes":[{"type":"text","label":"正文","meaning":"纯文本或 Markdown 正文。"},{"type":"mention","label":"互动","meaning":"@某个用户。"},{"type":"mention_all","label":"互动","meaning":"@所有人。"},{"type":"image","label":"媒体","meaning":"图片内容。"},{"type":"video","label":"媒体","meaning":"视频内容。"},{"type":"audio","label":"媒体","meaning":"语音消息或音乐。"},{"type":"file","label":"媒体","meaning":"文档、压缩包等文件附件。"},{"type":"sticker","label":"媒体","meaning":"平台表情、贴纸或 Emoji。"},{"type":"location","label":"结构化","meaning":"带经纬度的地理位置。"},{"type":"link","label":"结构化","meaning":"可点击的网页链接。"},{"type":"card","label":"结构化","meaning":"由文字、图片、链接等标准内容组成的卡片。"},{"type":"custom","label":"平台专属 · 扩展入口","meaning":"平台特有的正文内容，例如专属订单卡片。"},{"type":"unsupported","label":"兜底 · 仅入站","meaning":"未知入站内容的占位，保留原始类型和摘要。"}],"scenarios":[{"id":"supported","label":"目标声明支持该扩展","input":{"extensions":{"x-acme.order-id":{"description":"订单系统为当前会话提供的订单编号","value":"ACME-42","visibility":"public","fallbackText":"订单编号 ACME-42"}}},"outcomes":{"reject":{"segments":[{"type":"text","text":"订单已发货。"}],"extensions":{"x-acme.order-id":{"description":"订单系统为当前会话提供的订单编号","value":"ACME-42","visibility":"public","fallbackText":"订单编号 ACME-42"}}},"text":{"segments":[{"type":"text","text":"订单已发货。"}],"extensions":{"x-acme.order-id":{"description":"订单系统为当前会话提供的订单编号","value":"ACME-42","visibility":"public","fallbackText":"订单编号 ACME-42"}}},"drop":{"segments":[{"type":"text","text":"订单已发货。"}],"extensions":{"x-acme.order-id":{"description":"订单系统为当前会话提供的订单编号","value":"ACME-42","visibility":"public","fallbackText":"订单编号 ACME-42"}}}}},{"id":"unsupported","label":"目标未声明该扩展","input":{"extensions":{"x-acme.order-id":{"description":"订单系统为当前会话提供的订单编号","value":"ACME-42","visibility":"public","fallbackText":"订单编号 ACME-42"}}},"outcomes":{"reject":{"code":"UNSUPPORTED_CAPABILITY"},"text":{"segments":[{"type":"text","text":"订单已发货。"},{"type":"text","text":"订单编号 ACME-42"}],"transformations":[{"field":"extensions.x-acme.order-id","action":"downgrade","reason":"target does not support extension"}]},"drop":{"segments":[{"type":"text","text":"订单已发货。"}],"transformations":[{"field":"extensions.x-acme.order-id","action":"drop","reason":"target does not support extension"}]}}},{"id":"private","label":"扩展标为私有","input":{"extensions":{"x-acme.order-id":{"description":"订单系统为当前会话提供的订单编号","value":"ACME-42","visibility":"private","fallbackText":"订单编号 ACME-42"}}},"outcomes":{"reject":{"code":"FORBIDDEN"},"text":{"segments":[{"type":"text","text":"订单已发货。"}],"transformations":[{"action":"drop","reason":"extension is private"}]},"drop":{"segments":[{"type":"text","text":"订单已发货。"}],"transformations":[{"action":"drop","reason":"extension is private"}]}}},{"id":"missing","label":"扩展缺少描述","input":{"extensions":{"x-acme.order-id":{"value":"ACME-42"}}},"outcomes":{"reject":{"code":"INVALID_EXTENSION","path":"extensions.x-acme.order-id.description"},"text":{"code":"INVALID_EXTENSION","path":"extensions.x-acme.order-id.description"},"drop":{"code":"INVALID_EXTENSION","path":"extensions.x-acme.order-id.description"}}},{"id":"custom-match","label":"自定义段 Schema 匹配","input":{"segments":[{"type":"custom","platform":"x-acme-orders","schema":"x-acme-orders.card.v1","description":"订单系统展示订单状态用的卡片","payload":{"orderId":"ACME-42"},"fallbackText":"订单已发货。"}]},"outcomes":{"reject":{"segments":[{"type":"custom","platform":"x-acme-orders","schema":"x-acme-orders.card.v1","description":"订单系统展示订单状态用的卡片","payload":{"orderId":"ACME-42"},"fallbackText":"订单已发货。"}]},"text":{"segments":[{"type":"custom","platform":"x-acme-orders","schema":"x-acme-orders.card.v1","description":"订单系统展示订单状态用的卡片","payload":{"orderId":"ACME-42"},"fallbackText":"订单已发货。"}]},"drop":{"segments":[{"type":"custom","platform":"x-acme-orders","schema":"x-acme-orders.card.v1","description":"订单系统展示订单状态用的卡片","payload":{"orderId":"ACME-42"},"fallbackText":"订单已发货。"}]}}},{"id":"custom","label":"自定义段 Schema 不匹配","input":{"segments":[{"type":"custom","platform":"x-acme-orders","schema":"x-acme-orders.card.v2","description":"订单系统展示订单状态用的卡片","payload":{"orderId":"ACME-42"},"fallbackText":"订单已发货。"}]},"outcomes":{"reject":{"code":"UNSUPPORTED_SEGMENT"},"text":{"segments":[{"type":"text","text":"订单已发货。"}],"transformations":[{"segmentIndex":0,"from":"custom","to":"text","action":"downgrade","reason":"target capability has no segment type","text":"订单已发货。"}]},"drop":{"code":"EMPTY_MESSAGE"}}}],"config":{"http":{"channels":[{"id":"x-acme-orders","label":"订单系统","accounts":[{"id":"shop","port":8789,"token":"REPLACE_WITH_YOUR_TOKEN","replyUrl":"http://127.0.0.1:8790/reply"}],"capabilities":{"chatTypes":["dm"],"segments":{"receive":["text","custom"],"send":["text","custom"]},"custom":["x-acme-orders.card.v1"],"extensions":{"send":["x-acme.order-id"]}}}]}},"outboundTypeCount":12,"references":{"protocol":{"title":"协议正文","filename":"ams-v1-protocol.md","text":"# AMS v1：AllBot 统一消息协议\n\n## 0. 一句话\n\n平台报文经适配器变成 AMS Message，页面和机器人只看 AMS；页面发出的 AMS Outgoing 再经适配器翻回平台报文。**适配器是唯一知道平台字段长什么样的一层。**\n\n```text\n平台报文 ──toUnified()──► AMS Message ──► 去重 / 入库 / 总线 ──► 页面（AMS 固定格式）\n平台 API ◄─toPlatform()── AMS Outgoing ◄── 页面 / 机器人 / CLI（AMS 固定格式）\n```\n\n---\n\n## 1. 范围\n\n### 1.1 本文规定什么\n\n1. 统一消息对象（入站与出站共享内容模型）。\n2. 消息段、媒体引用、回复、提及、扩展位。\n3. 会话标识与 ID 分层。\n4. 适配器契约：`toUnified` / `toPlatform` / 能力声明。\n5. 能力、降级与转换审计。\n6. 错误模型与重试分类。\n7. 页面绑定：HTTP JSON + SSE 的固定格式。\n8. 自环防护与方向判定。\n9. 版本与兼容规则、conformance 要求。\n\n### 1.2 本文不规定什么\n\n- 平台凭据如何保存（属于部署与安全决策）。\n- 机器人推理、提示词、知识库。\n- 计费、组织管理。\n- 富媒体转码、卡片布局的像素级还原。\n- 平台没有的能力（协议不创造能力）。\n\n### 1.3 与现有代码的关系\n\n当前 core 的消息模型是 legacy 薄模型：`platform / channel / way / accountId / messageType / sessionId / sessionKey / messageId / sender / messageStr / segments / media / timestamp / raw`。AMS 是它的**超集与规范化目标**，迁移路径见 §21。\n\n---\n\n## 2. 术语\n\n| 术语 | 含义 |\n|---|---|\n| Provider | 一类渠道协议实现，例如 `feishu`、`onebot`、`xianyu` |\n| Connection | 一个 provider 与一个真实平台账号的绑定，例如「用户 A 的飞书自建应用」 |\n| Conversation | connection 下的一个私聊、群聊或线程 |\n| Message | 一条已规范化的消息，有方向、发送者、段数组 |\n| Segment | 消息内容的一个有序单元，带 `type` |\n| MediaRef | 媒体引用对象，描述一份图片/视频/音频/文件 |\n| Extension | 协议未规定、由渠道自描述的附加字段 |\n| Capability | 某个 connection / conversation 实际支持的动作与内容类型 |\n| Command | 一次出站发送请求及其状态机 |\n| Transformation | 一次显式降级或字段改写的审计记录 |\n\n---\n\n## 3. 设计原则（ADR）\n\n| # | 决定 | 理由 |\n|---|---|---|\n| D1 | 内容用**有序段数组**，每个段是 tagged union | 一类型一消息只是投影，会丢图文混排与 @ 位置 |\n| D2 | 段类型是**小闭集**（13 个） | 平台专属内容放 `custom`，不无限扩张 |\n| D3 | `message.text` 是**确定性摘要**，不是事实源 | 搜索、通知、日志、无富媒体客户端需要；不能反推富媒体 |\n| D4 | 媒体统一为 **MediaRef** | URL / media_id / base64 / 上传托管只是来源不同 |\n| D5 | 会话身份是**结构化自然键**，不是单个 peer id | 同一 ID 在私聊/群聊/不同账号下含义不同 |\n| D6 | ID 分层：平台 ID、内部 ID、事件 ID、幂等键、去重键 | 任何一层都不足以单独承担全部职责 |\n| D7 | **能力优先于平台推断** | 版本不代表账号权限；发送前必须再查 |\n| D8 | 出站默认 `reject`，降级必须显式且留痕 | 静默改写会让用户以为发出去了 |\n| D9 | 入站宽容、出站严格 | 未知入站段转 `unsupported`；未知出站段拒绝 |\n| D10 | **扩展必须自描述** | 抖音卡片这类平台内容能进来，但必须写清是什么 |\n| D11 | `raw` 不进公共对象 | 降低凭据泄漏与提示污染；诊断走 `rawRef` |\n| D12 | AMS 与传输解耦 | HTTP/SSE 只是绑定；对象结构不依赖传输 |\n\n---\n\n## 4. 标识与会话\n\n### 4.1 ID 规则\n\n- 公共边界上已有的 ID 都是**非空字符串**。平台尚未分配消息 ID 时，带 `commandId` 的本地出站消息以 `nativeId: null` 表达。\n- 64 位整数平台 ID 必须无损转字符串，禁止先经过 JS `Number`。\n- 内部 ID 使用 `crypto.randomUUID()`，前缀只为可读性：`conn_` / `conv_` / `msg_` / `evt_` / `cmd_` / `sub_` / `app_` / `raw_`。\n- 消费者不得解析内部 ID 的格式。\n\n### 4.2 自然键\n\n```text\nconnection   = (tenantId, providerId, accountId)\nconversation = (tenantId, connectionId, kind, nativeConversationId, threadId)\nmessage      = (conversationId, nativeMessageId)\nevent        = (source, eventId)\ncommand      = (tenantId, botAppId, idempotencyKey)\n```\n\n- 数据库必须用复合唯一约束落实，不能只靠内存 Map。\n- `threadId` 无值时为 `null`，不能省略成 `undefined` 或空串。\n\n### 4.3 去重键\n\n```text\ndedupKey = connectionId | conversationId | nativeMessageId\n```\n\n- 平台入站草稿缺少原生消息 ID 时拒收并计数。已受理的本地出站消息由 `commandId` 关联，获得可信的原生消息 ID 后再补齐。\n- 平台事件有独立 `eventId` 时，另用 `(source, eventId)` 做事件级去重。\n- catbus 断线重连可能重复推送同一 `Message.id`，必须依赖持久化去重，不能依赖进程内集合。\n\n### 4.4 legacy `sessionKey` 的处理\n\n现有 `sessionKey = channel:messageType:sessionId` **不含账号**，不能作为持久化主键。\n\n迁移规则：\n\n1. 内部消息新增 `connectionId` 与 `conversation` 结构；\n2. 由自然键解析或创建稳定的 `conversationId`；\n3. 页面与机器人只使用 `conversationId`；\n4. legacy `sessionKey` 保留给 CLI 展示，标记 deprecated；\n5. 禁止新代码用 `sessionKey` 做唯一键或路由键。\n\n---\n\n## 5. 消息对象\n\n### 5.1 形状\n\n```json\n{\n  \"protocolVersion\": \"1.0\",\n  \"messageId\": \"msg_01J...\",\n  \"nativeId\": \"99881\",\n  \"direction\": \"inbound\",\n  \"connectionId\": \"conn_01J...\",\n  \"conversation\": {\n    \"conversationId\": \"conv_01J...\",\n    \"kind\": \"dm\",\n    \"nativeId\": \"123456789\",\n    \"threadId\": null,\n    \"title\": \"张三\"\n  },\n  \"sender\": {\n    \"senderId\": \"contact_01J...\",\n    \"nativeId\": \"123456789\",\n    \"name\": \"张三\",\n    \"isSelf\": false,\n    \"type\": \"user\"\n  },\n  \"segments\": [\n    { \"type\": \"text\", \"text\": \"你好\" }\n  ],\n  \"text\": \"你好\",\n  \"replyTo\": null,\n  \"occurredAt\": \"2026-11-13T10:00:00.000Z\",\n  \"receivedAt\": \"2026-11-13T10:00:00.120Z\",\n  \"editedAt\": null,\n  \"extensions\": {},\n  \"rawRef\": null\n}\n```\n\n### 5.2 字段规则\n\n| 字段 | 必填 | 规则 |\n|---|---|---|\n| `protocolVersion` | 是 | 固定 `\"1.0\"`；版本策略见 §19 |\n| `messageId` | 是 | AllBot 内部 ID，重投保持不变 |\n| `nativeId` | 是 | 平台消息 ID。仅带 `commandId` 的本地出站消息可为 `null` |\n| `commandId` | 条件必填 | 本地发送意图 ID。待发送和发送完成后沿用同一个命令关联 |\n| `direction` | 是 | `inbound` / `outbound` / `system` / `unknown` |\n| `connectionId` | 是 | 账号连接 ID |\n| `conversation.kind` | 是 | `dm` / `group`（频道/子频道也用 `group` + `threadId` 表达） |\n| `conversation.nativeId` | 是 | 平台会话 ID |\n| `conversation.threadId` | 是 | 无则 `null` |\n| `sender.senderId` | 是 | AllBot 侧稳定 ID；无平台 ID 时由 `(connectionId, nativeId)` 派生 |\n| `sender.nativeId` | 否 | 平台发送者 ID；`system` 消息可为 `null` |\n| `sender.isSelf` | 是 | 是否当前账号自己发出；能判定就必须显式给 |\n| `segments` | 是 | 非空数组；未知段转 `unsupported` |\n| `text` | 是 | 由 `segments` 确定性生成，可为空串 |\n| `replyTo` | 否 | 消息级回复/引用对象，见 §8；不放进 `segments` 数组 |\n| `occurredAt` | 否 | 平台声称时间，RFC3339 UTC 毫秒；不可信时省略 |\n| `receivedAt` | 是 | AllBot 接收时间，RFC3339 UTC 毫秒 |\n| `extensions` | 否 | 自描述扩展，见 §9 |\n| `rawRef` | 否 | 审计引用；原文不进公共对象 |\n| `delivery` | 否 | 本地出站的队列状态快照。`delivery.status` 使用命令状态，`submitted` 表示平台接受 |\n\n### 5.3 `text` 的生成规则\n\n按段顺序拼接：\n\n| 段 | 文本贡献 |\n|---|---|\n| `text` | 原样 |\n| `mention` | `@` + `name`（无 name 用 `userId`） |\n| `mention_all` | `@所有人` |\n| `image` | `[图片]` |\n| `video` | `[视频]` |\n| `audio` | `[语音]`（`music` 用 `[音乐]`） |\n| `file` | `[文件: \u003cfilename\u003e]` |\n| `sticker` | `[表情]` 或 `alt` |\n| `location` | `[位置: \u003ctitle 或 经纬度\u003e]` |\n| `link` | `title` 或 `url` |\n| `card` | `fallbackText` |\n| `custom` | `fallbackText` |\n| `unsupported` | `summary` |\n\n规则：\n\n- 同一个生成函数必须被所有 provider、store、页面共用，不能各自实现。\n- `text` 不允许包含平台原始 JSON 或 HTML。\n- 消费者不得用 `text` 重建富媒体。\n\n---\n\n## 6. 消息段\n\n### 6.1 通用形状\n\n```json\n{\n  \"type\": \"image\",\n  \"id\": \"seg_01J...\",\n  \"media\": { \"...\": \"MediaRef\" },\n  \"alt\": \"订单截图\",\n  \"extensions\": {}\n}\n```\n\n- `type` 必填；其余字段按类型定义。\n- `id` 可选，段级稳定标识，只用于降级记录与编辑定位，不参与平台映射。\n- 段字段**直接放在段上**，不套 `data`。映射到 OneBot 时由 provider 包装成 `{ type, data }`。\n- 未知字段：消费者必须忽略，不得报错。\n- 未知 `type`：入站转 `unsupported`；出站拒绝。\n- 入站 `text` 的正文为字符串时，`plain` 与 `markdown` 原样接受，未知 `format` 归一化为 `plain` 并保留正文。入站自发回显同样适用。主动出站只接受已声明的格式。\n\n### 6.2 段类型表\n\n| # | 类型 | 字段 | 说明 |\n|---|---|---|---|\n| 1 | `text` | `text`；`format`=`plain`\\|`markdown` | 默认 `plain`；Markdown 只承诺平台子集 |\n| 2 | `mention` | `userId?`；`nativeId?`；`name?` | `userId` / `nativeId` / `name` 至少一个 |\n| 3 | `mention_all` | 无 | @所有人 |\n| 4 | `image` | `media`；`alt?`；`caption?` | `media.width`/`height` 必填 |\n| 5 | `video` | `media`；`caption?`；`durationMs?` | `media.width`/`height` 必填 |\n| 6 | `audio` | `media`；`audioKind`=`voice`\\|`music`；`title?`；`durationMs?` | 默认 `voice` |\n| 7 | `file` | `media`；`filename?`；`caption?` | `media.filename` 或段上 `filename` 至少一个 |\n| 8 | `sticker` | `kind`=`face`\\|`sticker`\\|`emoji`；`id?`；`media?`；`alt?` | OneBot `face`、Telegram sticker |\n| 9 | `location` | `latitude`；`longitude`；`title?`；`address?` | 经纬度为 number |\n| 10 | `link` | `url`；`title?`；`description?`；`thumbnail?` | `thumbnail` 是 MediaRef |\n| 11 | `card` | `title?`；`subtitle?`；`theme?`；`blocks[]`；`actions?`；`fallbackText` | `fallbackText` 必填 |\n| 12 | `custom` | `platform`；`schema`；`description`；`payload`；`fallbackText`；`visibility?` | 平台专属内容段，见 §9.3 |\n| 13 | `unsupported` | `nativeType`；`summary`；`rawRef?` | **只允许入站** |\n\n### 6.3 `card.blocks` 的受控子集\n\n```json\n{\n  \"type\": \"card\",\n  \"title\": \"订单通知\",\n  \"subtitle\": \"订单 #123\",\n  \"theme\": \"default\",\n  \"blocks\": [\n    { \"type\": \"text\", \"text\": \"您的订单已发货\", \"format\": \"plain\" },\n    { \"type\": \"fields\", \"fields\": [{ \"label\": \"运单号\", \"value\": \"SF123\" }] },\n    { \"type\": \"image\", \"media\": { \"...\": \"MediaRef\" }, \"alt\": \"商品图\" },\n    { \"type\": \"divider\" },\n    { \"type\": \"link\", \"url\": \"https://example.com/order/123\", \"title\": \"查看订单\" }\n  ],\n  \"actions\": [\n    { \"id\": \"ack\", \"label\": \"知道了\", \"style\": \"primary\", \"value\": \"ack:123\" },\n    { \"id\": \"open\", \"label\": \"打开\", \"style\": \"default\", \"url\": \"https://example.com/order/123\" }\n  ],\n  \"fallbackText\": \"您的订单已发货，运单号 SF123。查看：https://example.com/order/123\"\n}\n```\n\n- `blocks` 只允许 `text` / `fields` / `image` / `divider` / `link` 五种。\n- 不支持卡片的平台：发送 `fallbackText`。\n- 只支持按钮的平台：发送 `fallbackText` + `actions`。\n- **不承诺**跨平台的布局、表格、轮播、颜色还原。\n\n### 6.4 `custom` 段\n\n用于「我们的段模型装不下、但平台确实有」的内容，例如抖音商品卡片、QQ ark、飞书 interactive 卡片。\n\n```json\n{\n  \"type\": \"custom\",\n  \"platform\": \"douyin\",\n  \"schema\": \"douyin.productCard.v1\",\n  \"description\": \"抖音商品卡片：商品 ID、标题、价格、封面图、跳转链接\",\n  \"payload\": {\n    \"productId\": \"3600123456\",\n    \"title\": \"夏季连衣裙\",\n    \"price\": \"99.00\",\n    \"cover\": \"https://example.com/cover.jpg\",\n    \"jumpUrl\": \"https://haohuo.jinritemai.com/...\"\n  },\n  \"fallbackText\": \"商品：夏季连衣裙 ￥99 https://haohuo.jinritemeng.com/...\",\n  \"visibility\": \"public\"\n}\n```\n\n规则：\n\n1. `platform`、`schema`、`description`、`fallbackText` **必填**。\n2. `description` 必须用中文写清这个字段是什么、包含哪些信息，不能写「额外信息」「其他字段」。\n3. `schema` 命名 `\u003cplatform\u003e.\u003cname\u003e.v\u003cmajor\u003e`；同一平台同一语义变更必须升 major。\n4. `payload` 是自由 JSON，单段 ≤ 32 KiB。\n5. 原样发送要求目标声明支持 `custom` 段、平台标识相同且 `capabilities.custom` 含完整 schema。其他情况按 §12 的 `fallbackPolicy` 处理。\n6. `visibility`：`public`（可展示/可降级）或 `private`（只允许在原 connection 内展示，不参与跨平台转发）。\n7. `payload` 不得包含凭据、Cookie、token、带签名的临时 URL；这类内容只能进 `rawRef`。\n\n---\n\n## 7. 媒体引用（MediaRef）\n\n### 7.1 形状\n\n```json\n{\n  \"kind\": \"native\",\n  \"native\": {\n    \"platform\": \"feishu\",\n    \"connectionId\": \"conn_01J...\",\n    \"id\": \"img_v3_xxx\",\n    \"expiresAt\": \"2026-11-16T10:00:00.000Z\"\n  },\n  \"mime\": \"image/jpeg\",\n  \"size\": 245760,\n  \"width\": 1280,\n  \"height\": 720,\n  \"durationMs\": null,\n  \"sha256\": \"9f2c...\",\n  \"filename\": \"photo.jpg\",\n  \"expiresAt\": \"2026-11-16T10:00:00.000Z\",\n  \"thumbnail\": {\n    \"kind\": \"url\",\n    \"url\": \"https://example.com/photo-thumb.jpg\",\n    \"mime\": \"image/jpeg\",\n    \"size\": 8192,\n    \"width\": 320,\n    \"height\": 180\n  }\n}\n```\n\n### 7.2 `kind` 与唯一来源\n\n| `kind` | 唯一来源字段 | 适用 |\n|---|---|---|\n| `url` | `url` | 公网 http(s) URL；可能过期、可能防盗链 |\n| `native` | `native` | 平台素材 ID；必须带 `connectionId` |\n| `uploadId` | `uploadId` | AllBot 托管的上传，发送时再转平台素材 |\n| `data` | `data` | base64；仅小文件，≤ 256 KiB |\n\n### 7.3 强制规则\n\n1. `kind` 与**恰好一个**来源字段必填，禁止同时给两个来源。\n2. **入站宽松、出站严格**：入站允许 `mime` / `size` / 宽高 / 时长 / 文件名缺失（OneBot、企微、钉钉等平台常常不给）；**出站必须完整**，发送前不知道就探测，探测失败则拒绝。\n3. 出站时 `image` / `video` 必须有 `width`、`height`；`audio` / `video` 必须有 `durationMs`；`file` 必须有 `filename`。入站缺失时保留字段为空，不臆造。\n4. `native` 必须带 `connectionId`；**禁止把 A 账号的 native 引用发给 B 账号**。\n5. `native` 与临时 `url` 必须带 `expiresAt`；过期后 provider 必须重新上传或拒绝。\n6. AllBot 落盘/缓存时必须补 `sha256`。\n7. 公共协议**禁止** `file://`、本地绝对路径、内网地址。\n8. `url` 下载必须限制协议、目标地址、大小、MIME 与重定向次数（防 SSRF）。\n\n### 7.4 provider 解析顺序\n\n1. 同一 connection 的 `native` 且未过期 → 直接复用；\n2. `uploadId` → 从 AllBot 托管存储转平台素材；\n3. `url` → 按平台能力直接传 URL，或先下载再上传；\n4. `data` → 解码后上传；\n5. 都不满足 → 返回 `MEDIA_UNRESOLVED`，按 `fallbackPolicy` 处理。\n\n### 7.5 格式与转码\n\nAMS 本身不限制媒体格式：`mime` 是自由字符串，PNG（`image/png`）、MP4（`video/mp4`）、MP3（`audio/mpeg`）都能表达。**能不能发出去取决于目标平台的白名单**（逐渠道见[映射表 §5.1](ams-v1-channel-mapping.md#51-媒体格式白名单)）。\n\n规则：\n\n1. `mime` 必须与真实内容一致；声明 `image/png` 实际却是 JPEG，属于接入方错误。\n2. **AMS v1 不做自动转码。** 目标平台不接受该 MIME ⇒ `UNSUPPORTED_CAPABILITY`；`fallbackPolicy=text` 时降为 `[图片]`/`[视频]`/`[语音]`/`[文件]`。\n3. 同一媒体大类内的容器转换（例如 MP3 → AMR、MP4 → GIF）属于**未来转码服务**，不在 v1；不要由 provider 私自转换。\n4. `audio` 与 `file` 语义不同：需要内联播放用 `audio`，只需要把文件传过去用 `file`。平台不支持 `audio` 时，调用方可以显式改发 `file` 段，但这不是协议的自动降级。\n5. 常见 MIME：`image/png`、`image/jpeg`、`image/gif`、`image/webp`、`video/mp4`、`audio/mpeg`（MP3）、`audio/amr`、`audio/ogg`（OPUS）、`application/pdf`。\n6. 平台对单文件大小、时长、分辨率另有上限，见映射表；超限按 `INVALID_REQUEST` 拒绝，不做静默裁剪。\n\n---\n\n## 8. 回复、提及与线程\n\n### 8.1 `replyTo` 是消息级对象\n\n```json\n{\n  \"replyTo\": {\n    \"messageId\": \"msg_01H...\",\n    \"nativeMessageId\": \"99880\",\n    \"mode\": \"quote\",\n    \"fallbackText\": \"\u003e 上一张订单截图\"\n  }\n}\n```\n\n| `mode` | 含义 | 平台例子 |\n|---|---|---|\n| `quote` | 引用某条消息 | OneBot `reply` 段、飞书 `parent_id` |\n| `thread` | 线程回复 | 飞书 `root_id`、Matrix relation |\n| `passive` | 被动回复窗口内回复 | QQ `msg_id`、公众号 5 秒被动回复 |\n\n规则：\n\n- `replyTo` 不进段数组；从 OneBot `reply` 段提升而来，映射回去时再生成段。\n- 入站映射时内部 `messageId` 尚不存在：provider 可把平台消息 ID 暂填 `messageId` 以通过 schema，但**必须同时给出 `nativeMessageId`**；出站以 `nativeMessageId` 为准。平台只给引用内容、不给 ID 时（如微信引用），用 `custom` 自描述段，不伪造 `replyTo`。\n- 出站前必须查目标 `capabilities.reply`：声明支持该 `mode` 才原样发送；未声明或未支持时按 `fallbackPolicy` 处理——`reject` 返回 `UNSUPPORTED_CAPABILITY`，`text` 把 `fallbackText` 作为 `text` 段前缀并记录 transformation，`drop` 省略并记录。provider 不得静默丢弃 `replyTo`。\n- `passive` 有平台时间窗口，`expiresAt` 必须由 provider 给出；已知窗口过期返回 `REPLY_CONTEXT_EXPIRED`。\n- 带版本的标准请求以内部 `replyTo.messageId` 定位同一会话的引用目标，同时提供的 `nativeMessageId` 须与原生目标一致。原生引用无法解析时按显式降级策略处理。引用摘要只从允许公开的消息段生成。\n- 旧 Web 的无版本、无显式降级策略请求可继续使用已声明的 `*.quote.v1` 结构化引用。显式 `custom` 引用段沿用普通段能力校验。\n\n### 8.2 提及\n\n- 行内 `mention` 段保留位置；不额外维护顶层 `mentions[]`。\n- 平台用占位符（飞书 `@_user_1`）或偏移（Telegram UTF-16）时，由 provider 负责换算。\n- 平台不支持 @ ⇒ 降级为 `@name` 文本或丢弃该段，必须记录 transformation。\n\n---\n\n## 9. 扩展机制（协议未规定字段的入口）\n\n\u003e 目标：平台特有内容（如抖音卡片）能进我们的协议，但**必须写清楚这个字段是什么**；core 不解释，页面可展示，跨平台默认不转发。\n\n### 9.1 两个入口\n\n| 入口 | 用途 | 是否参与段顺序 |\n|---|---|---|\n| `custom` 段 | 有内容、需要按位置渲染的平台块（卡片、ark、interactive） | 是 |\n| `extensions` 对象 | 消息级或段级的附加元数据，不影响正文渲染 | 否 |\n\n### 9.2 `extensions` 形状\n\n```json\n{\n  \"extensions\": {\n    \"douyin.card\": {\n      \"description\": \"抖音商品卡片：商品 ID、标题、价格、封面图、跳转链接\",\n      \"schema\": \"douyin.card.v1\",\n      \"docUrl\": \"https://example.com/docs/douyin-card\",\n      \"value\": {\n        \"productId\": \"3600123456\",\n        \"title\": \"夏季连衣裙\",\n        \"price\": \"99.00\",\n        \"cover\": \"https://example.com/cover.jpg\",\n        \"jumpUrl\": \"https://haohuo.jinritemai.com/...\"\n      },\n      \"fallbackText\": \"商品：夏季连衣裙 ￥99\",\n      \"visibility\": \"public\"\n    }\n  }\n}\n```\n\n### 9.3 强制规则\n\n1. **键名必须带命名空间**：`\u003cnamespace\u003e.\u003cname\u003e`。`namespace` 取 provider id（`douyin`、`feishu`）或 `x-\u003cvendor\u003e`；禁止无前缀的裸键。\n2. **`description` 必填**，中文，写清「这个字段是什么、包含哪些信息、从哪来」。禁止「额外信息」「其他」「raw」这类无信息量的描述。\n3. `schema` 可选；给就必须是 `\u003cnamespace\u003e.\u003cname\u003e.v\u003cmajor\u003e` 或绝对 URL。\n4. `value` 可以是任意 JSON，单个扩展 ≤ 32 KiB，整条消息的 `extensions` 总和 ≤ 128 KiB。\n5. core **必须原样保留、存储、透传给页面**，**不得解释、不得据此路由、不得据此自动回复**。\n6. 出站扩展通过 `Outgoing.extensions` 或段级 `extensions` 显式提交。目标通过 `capabilities.extensions.send` 声明接受的完整键名。发送时应用 §12 的策略，引用与回复不自动复制入站扩展。\n7. `visibility=private` 仅供原连接的授权视图读取，禁止进入外部交付、导出和机器人事件。出站允许传递的扩展包括显式标记为 `public` 的条目和省略 `visibility` 的条目。\n8. 未知扩展键对消费者不是错误：忽略即可，但必须保留到存储，避免刷新后丢失。\n9. **禁止**在 `extensions` 或 `custom.payload` 中放凭据、Cookie、token、带签名参数的临时 URL；这类内容只能进 `rawRef`（需审计权限）。\n\n### 9.4 选型规则（给适配器作者）\n\n- 内容需要**按顺序渲染**、有媒体或按钮 ⇒ 用 `custom` 段。\n- 只是附加信息、页面可作为「更多信息」折叠展示 ⇒ 用 `extensions`。\n- 接入方自行定义原协议及业务字段，由适配器映射消息 ID、会话 ID 等身份字段。业务字段放进消息级或段级 `extensions` 的 `value`，其 JSON 结构由接入方定义。需要保留原始正文格式时，可以把格式名作为段级扩展提交。\n- 平台原始报文、调试字段、密钥 ⇒ 用 `rawRef`，不要塞进这两个入口。\n\n---\n\n## 10. 出站命令\n\n### 10.1 命令对象\n\n```json\n{\n  \"protocolVersion\": \"1.0\",\n  \"idempotencyKey\": \"web:user_01J:6f2c...\",\n  \"target\": {\n    \"connectionId\": \"conn_01J...\",\n    \"conversationId\": \"conv_01J...\"\n  },\n  \"segments\": [\n    { \"type\": \"text\", \"text\": \"收到\" }\n  ],\n  \"replyTo\": {\n    \"messageId\": \"msg_01J...\",\n    \"mode\": \"quote\"\n  },\n  \"fallbackPolicy\": \"reject\",\n  \"expiresAt\": \"2026-11-13T10:05:00.000Z\"\n}\n```\n\n| 字段 | 必填 | 规则 |\n|---|---|---|\n| `idempotencyKey` | 是 | 调用方生成；同一调用方内唯一；建议 24 小时内不重复 |\n| `target.connectionId` | 是 | 必须属于当前认证主体 |\n| `target.conversationId` | 是 | 必须属于该 connection |\n| `segments` | 是 | 非空；出站只允许 §6.2 的 1–12 类 |\n| `replyTo` | 否 | 见 §8 |\n| `fallbackPolicy` | 是 | `reject`（默认）/ `text` / `drop` |\n| `expiresAt` | 否 | 过期后不得再调用平台 |\n| `extensions` | 否 | 消息级自描述扩展，见 §9 |\n\n### 10.2 命令状态机\n\n```text\naccepted → queued → sending → submitted\n                       ├──► retry_wait ──► queued\n                       ├──► failed\n                       └──► unknown\nqueued / retry_wait → expired\nqueued → cancelled\n```\n\n| 状态 | 含义 | 终态 |\n|---|---|---|\n| `accepted` | 已校验并持久化 | 否 |\n| `queued` | 已进入发送队列 | 否 |\n| `sending` | 正在调用平台 | 否 |\n| `retry_wait` | 可安全重试，等待下一次 | 否 |\n| `submitted` | 平台已接受发送请求 | 是 |\n| `failed` | 已确认失败，不再自动执行 | 是 |\n| `unknown` | 可能已成功，无法安全判定 | 否，需对账或人工 |\n| `expired` | 命令或回复上下文过期 | 是 |\n| `cancelled` | 平台调用前被取消 | 是 |\n\n### 10.3 语义\n\n- `submitted` **不等于** `delivered`；`delivered` **不等于** `read`。\n- 平台没有回执能力时，`deliveryStatus` 恒为 `unknown`。\n- 请求已发出但响应丢失，或发送中的租约已过期且缺少结果证据，进入 `unknown`。可信回显可补齐原生 ID 并推进为 `submitted`。\n- 同一调用方用相同 `idempotencyKey` 重放同一意图时，返回原命令 ID、消息 ID、当前状态和首次受理的转换。重放以动作、目标、内容、引用、降级策略和到期时间为比较范围。\n- 同键与不同意图组合返回 `IDEMPOTENCY_CONFLICT`。\n\n---\n\n## 11. 能力声明（Capability）\n\n```json\n{\n  \"capabilities\": {\n    \"chatTypes\": [\"dm\", \"group\"],\n    \"segments\": {\n      \"receive\": [\"text\", \"mention\", \"image\", \"file\", \"unsupported\"],\n      \"send\": [\"text\", \"image\", \"file\", \"custom\"]\n    },\n    \"custom\": [\"douyin.productCard.v1\"],\n    \"mentions\": { \"users\": true, \"all\": false, \"requiresGroup\": true },\n    \"reply\": { \"quote\": true, \"thread\": false, \"passive\": false },\n    \"edit\": false,\n    \"delete\": true,\n    \"read\": false,\n    \"maxTextLength\": { \"value\": 2000, \"unit\": \"utf16\" },\n    \"maxSegments\": 10,\n    \"media\": {\n      \"image\": { \"maxBytes\": 10485760, \"mime\": [\"image/jpeg\", \"image/png\"] },\n      \"file\": { \"maxBytes\": 52428800, \"mime\": [\"*\"] }\n    },\n    \"reliability\": {\n      \"eventReplay\": true,\n      \"nativeIdempotency\": false,\n      \"deliveryReceipt\": false,\n      \"readReceipt\": false\n    }\n  }\n}\n```\n\n### 11.1 规则\n\n1. `maxTextLength.unit` 必须声明：`codepoints` / `utf16` / `bytes`。企业微信按字节、Telegram 偏移按 UTF-16、OneBot 常按字符，不声明单位必然在边界出错。\n2. 媒体上限必须给 `maxBytes`；`mime` 用 `[\"*\"]` 表示任意，**不要用空数组**表示未知。\n3. 能力是**动态交集**：provider 声明 ∩ 实现版本 ∩ 账号权限 ∩ 会话上下文 ∩ 路由策略。\n4. 发送前必须再查一次；预检结果可能在真正发送前失效。\n5. 无法确认的能力省略，不能默认 `true`。\n6. `extensions.send` 可选。列表使用完整的命名空间键，适用于消息级和段级扩展。\n\n---\n\n## 12. 降级与转换审计\n\n### 12.1 `fallbackPolicy`\n\n| 值 | 行为 |\n|---|---|\n| `reject` | 目标能力不足 ⇒ 整条拒绝，返回 `UNSUPPORTED_CAPABILITY` |\n| `text` | 把不支持的段降级为 `text`（用 §5.3 的规则生成），保留支持的段 |\n| `drop` | 丢弃不支持的段，其余照发 |\n\n- 默认 `reject`。未知类型或 `unsupported` 段在命令入口拒绝。\n- `custom` 能力不足时按策略拒绝、使用 `fallbackText` 或省略。公开扩展未获目标声明时同样按策略处理，选择 `text` 须有明确的 `fallbackText`。\n- 私有扩展或私有 `custom` 在 `reject` 下拒绝，选择 `text` 或 `drop` 时省略，且不使用其降级文本。整条命令处理后至少保留一个可发送段。\n\n### 12.2 `transformations[]`\n\n每次降级必须记录：\n\n```json\n{\n  \"transformations\": [\n    {\n      \"segmentIndex\": 1,\n      \"from\": \"image\",\n      \"to\": \"text\",\n      \"reason\": \"target capability has no image\",\n      \"text\": \"[图片]\"\n    }\n  ]\n}\n```\n\n- 记录进 `commands` 或 `attempts`，随结果返回给调用方。\n- 页面必须能显示「有内容被降级」，不能假装完整发送。\n- provider 不得私自降级而不上报；真正的段改写归 core。\n\n---\n\n## 13. 错误模型\n\n### 13.1 形状\n\n```json\n{\n  \"error\": {\n    \"code\": \"UNSUPPORTED_CAPABILITY\",\n    \"category\": \"capability\",\n    \"message\": \"当前连接不支持发送 image 段\",\n    \"retryable\": false,\n    \"outcomeKnown\": true,\n    \"retryAfterMs\": null,\n    \"platformCode\": null,\n    \"traceId\": \"trace_01J...\",\n    \"details\": {}\n  }\n}\n```\n\n| 字段 | 规则 |\n|---|---|\n| `code` | 稳定错误码，调用方可分支 |\n| `category` | `validation` / `auth` / `capability` / `rate_limit` / `transport` / `platform` / `conflict` / `internal` |\n| `message` | 可安全展示；不含密钥与原始响应全文 |\n| `retryable` | 错误类别是否允许重试，不等于立即可重发 |\n| `outcomeKnown` | 是否确认平台未执行或已执行 |\n| `retryAfterMs` | 平台给出的等待时间或 Hub 计算值 |\n| `platformCode` | 脱敏后的平台错误码 |\n| `traceId` | 关联日志与 attempt |\n| `details` | 受控机器可读附加信息 |\n\n### 13.2 最小错误码\n\n```text\nINVALID_REQUEST           参数/结构错误\nUNAUTHENTICATED           未认证\nFORBIDDEN                 越权\nCONNECTION_NOT_FOUND      连接不存在\nCONVERSATION_NOT_FOUND    会话不存在\nUNSUPPORTED_CAPABILITY    能力不支持\nUNSUPPORTED_SEGMENT       出站段类型不支持\nMEDIA_UNRESOLVED          媒体无法解析\nREPLY_CONTEXT_EXPIRED     回复窗口过期\nIDEMPOTENCY_CONFLICT      幂等冲突\nRATE_LIMITED              限流\nUPSTREAM_UNAVAILABLE      平台不可用\nUPSTREAM_RESULT_UNKNOWN   结果未知\nRISK_CONTROL              风控（不可连续重试）\nCURSOR_EXPIRED            游标过期\nINTERNAL_ERROR            未分类内部错误\n```\n\n### 13.3 重试分类\n\n| 情况 | `retryable` | 说明 |\n|---|---|---|\n| 网络错误、连接重置 | 是 | 先判 `outcomeKnown`；未知则进 `unknown` 而非直接重发 |\n| 平台限流（企微 `45009`、飞书 429、钉钉 `send.too.fast`） | 是 | 用 `retryAfterMs` 退避 |\n| catbus `RISK_CONTROL`（退出码 5） | **否** | 验证码/限流/封禁；连续重试会加重风控 |\n| 参数错误、段不支持 | 否 | `validation` / `capability` |\n| 公众号 `45015`（48h 窗口关闭） | 否 | 窗口过期 |\n| 平台 5xx | 视 `outcomeKnown` | 请求未发出可重试；已发出进 `unknown` |\n| 未知异常 | 否（先人工） | 不得自动重发 |\n\n---\n\n## 14. 事件信封与 SSE\n\n### 14.1 信封\n\n```json\n{\n  \"protocolVersion\": \"1.0\",\n  \"eventId\": \"evt_01J...\",\n  \"eventType\": \"message.created\",\n  \"source\": { \"channelId\": \"onebot\", \"connectionId\": \"conn_01J...\" },\n  \"occurredAt\": \"2026-11-13T10:00:00.000Z\",\n  \"receivedAt\": \"2026-11-13T10:00:00.120Z\",\n  \"cursor\": \"1842\",\n  \"data\": {}\n}\n```\n\n### 14.2 事件类型\n\n| 事件 | `data` | 说明 |\n|---|---|---|\n| `message.created` | 完整 AMS Message | 入站与出站消息都发 |\n| `message.updated` | `messageId`, `nativeId`, `revision`, `segments`, `text`, `occurredAt` | 整条替换，非 diff |\n| `message.deleted` | `messageId`, `nativeId`, `operator?`, `occurredAt` | 墓碑，不保留内容 |\n| `message.read` | `messageId`, `senderId`, `readAt`, `upToMessageId?` | 已读回执 |\n| `command.status` | `commandId`, `messageId`, `nativeId`, `status`, `attempt?`, `error?`, `transformations?` | 同一出站消息的队列状态更新，`error.code` 为对外错误码 |\n| `message.merged` | `messageId`, `mergedMessageId` | 已确认的重复回显归并，后者为前者的别名 |\n| `connection.status` | `connectionId`, `state`, `reason?` | 连接状态 |\n\n规则：\n\n- 未知事件类型：记录并跳过，不中断订阅。\n- 编辑/撤回/已读不能用 `message.created` 模拟。\n- `message.updated` 的 `revision` 单调递增；旧 revision 丢弃。\n- `message.deleted` 后不接受 `message.updated`。\n\n### 14.3 SSE 帧\n\n```text\nid: 1842\nevent: event\ndata: {\"protocolVersion\":\"1.0\",\"eventId\":\"evt_01J...\",\"eventType\":\"message.created\",\"cursor\":1842,\"occurredAt\":\"...\",\"receivedAt\":\"...\",\"data\":{...}}\n\n```\n\n- `id` 与 `Last-Event-ID` 只用于恢复传输位置，不代表业务已处理。\n- 业务处理完成必须单独 ACK（页面目前不需要；机器人订阅需要）。\n- 心跳用注释行 `: ping`。\n\n---\n\n## 15. 适配器契约\n\n### 15.1 职责\n\n| 层 | 职责 |\n|---|---|\n| provider | 平台报文 ↔ AMS 的**纯翻译**；平台连接与鉴权 |\n| core | 规范化、去重、会话键、能力检查、降级、路由、统计 |\n| store | 持久化、唯一约束、事件日志、命令与 outbox |\n| 页面/机器人 | 只消费 AMS，不读平台原始字段 |\n\n### 15.2 接口\n\n```js\n{\n  id, label, platform, way, status, risk,\n  login,\n  capabilities,                    // §11\n  accounts: { listAccountIds(), resolveAccount(accountId) },\n\n  inbound: {\n    // 长任务；abort 时清理并 resolve\n    async start(accountId, emit, signal) {},\n  },\n\n  outbound: {\n    // 返回 { ok:true, platformMessageId? } 或 { ok:false, error, retryable, outcomeKnown?, retryAfterMs? }\n    async send(accountId, target, outgoing, signal) {},\n  },\n}\n```\n\n- `inbound.start` 必须**同步返回**给 core（core 侧不 await 长任务）。\n- `start` 在 `await` 之后必须复查 `signal.aborted`。\n- `emit(draft)` 允许缺字段；缺 `messageId` 时由 core 拒收并计数，provider 不许私吞。\n- 出站入参 `outgoing.segments` 已经过 core 的能力检查与降级；provider **不得再次静默丢弃**，遇到不认识的段必须返回 `UNSUPPORTED_SEGMENT`。\n- 平台 action 名、CLI 参数、`peer_id` 变义等只在 provider 内部出现，禁止泄漏到 AMS。\n\n### 15.3 入站 draft 的最小要求\n\nprovider 至少提供：\n\n```json\n{\n  \"messageId\": \"平台消息 ID\",\n  \"sessionId\": \"平台会话 ID\",\n  \"messageType\": \"dm | group\",\n  \"sender\": { \"id\": \"...\", \"name\": \"...\" },\n  \"messageStr\": \"纯文本兜底\",\n  \"segments\": [],\n  \"media\": [],\n  \"timestamp\": \"ISO8601\",\n  \"direction\": \"inbound | outbound | system | unknown\",\n  \"isSelf\": false,\n  \"threadId\": null,\n  \"raw\": {}\n}\n```\n\ncore 补齐 `platform/channel/way/accountId/conversationId/messageId/sessionKey/text` 等派生物。\n\n### 15.4 新增渠道的 conformance 清单\n\n- 15 个字段级测试：段映射、会话键、方向、媒体、回复、@、错误分类、能力声明、未知段、扩展描述。\n- 假平台测试，不碰网络、不要凭据。\n- 至少 L1；写代码不等于能用。\n\n### 15.5 配置已有 HTTP 传输的外部渠道\n\n在 `http.channels` 中登记以 `x-` 开头的独立渠道。实例所有者为各账号配置监听地址、token、回发地址和渠道能力。启动时由同一个 HTTP provider 工厂生成各渠道实例，Hub 按渠道与账号隔离会话与去重。外部提交可以使用结构化 `nativeId`、`conversation`、`sender`、`segments` 和 `extensions`。具体字段与回发格式见[通用 HTTP 接入](channel-setup/http.md)。\n\n---\n\n## 16. 页面绑定（固定格式）\n\n### 16.1 兼容策略\n\n**增量兼容**：保留现有 `text` 简写与现有字段；新增字段全部可选。旧页面与旧测试不需要改。\n\n### 16.2 `POST /api/messages`\n\n请求：\n\n```json\n{\n  \"conversationId\": \"conv_01J...\",\n  \"segments\": [\n    { \"type\": \"text\", \"text\": \"收到\" }\n  ],\n  \"replyTo\": { \"messageId\": \"msg_01J...\", \"mode\": \"quote\" },\n  \"fallbackPolicy\": \"reject\",\n  \"idempotencyKey\": \"web:user_01J:...\"\n}\n```\n\n兼容写法：\n\n```json\n{\n  \"conversationId\": \"conv_01J...\",\n  \"text\": \"收到\"\n}\n```\n\n等价于 `segments: [{ \"type\": \"text\", \"text\": \"收到\" }]`。\n\n新建会话仍支持：\n\n```json\n{\n  \"channel\": \"onebot\",\n  \"accountId\": \"onebot-main\",\n  \"peerId\": \"123456789\",\n  \"kind\": \"dm\",\n  \"text\": \"你好\"\n}\n```\n\n规则：\n\n- 显式提交 `protocolVersion: \"1.0\"` 时按 §10 的 `Outgoing` 校验，须提交 `target`、`segments`、`fallbackPolicy` 和 `idempotencyKey`。目标连接须与会话匹配，合法的 `expiresAt` 随命令保存。\n- 无版本的既有 Web 请求继续接受本节的兼容形状。显式提交未知版本时，验证错误返回 `supportedVersions`。\n- `segments` 与 `text` 同时出现 ⇒ `INVALID_INPUT`（避免歧义）。\n- `segments` 为空数组 ⇒ `TEXT_REQUIRED`。\n- `text` 长度上限先按 8000 字符校验；最终按目标渠道 `maxTextLength` 再校验。\n- 出站段里出现 `unsupported` ⇒ 拒绝。\n\n响应 `202`：\n\n```json\n{\n  \"ok\": true,\n  \"commandId\": \"cmd_01J...\",\n  \"conversationId\": \"conv_01J...\",\n  \"messageId\": \"msg_01J...\",\n  \"status\": \"accepted\",\n  \"replay\": false\n}\n```\n\n### 16.3 `GET /api/conversations/:id/messages`\n\n```json\n{\n  \"ok\": true,\n  \"conversation\": { \"...\": \"会话对象\" },\n  \"connection\": { \"...\": \"连接对象\" },\n  \"messages\": [\n    {\n      \"protocolVersion\": \"1.0\",\n      \"messageId\": \"msg_01J...\",\n      \"nativeId\": \"99881\",\n      \"direction\": \"inbound\",\n      \"messageType\": \"dm\",\n      \"sessionId\": \"123456789\",\n      \"sender\": { \"id\": \"123456789\", \"name\": \"张三\", \"isSelf\": false },\n      \"segments\": [{ \"type\": \"text\", \"text\": \"你好\" }],\n      \"text\": \"你好\",\n      \"replyTo\": null,\n      \"occurredAt\": \"2026-11-13T10:00:00.000Z\",\n      \"receivedAt\": \"2026-11-13T10:00:00.120Z\",\n      \"extensions\": {},\n      \"rawRef\": null\n    }\n  ]\n}\n```\n\n兼容字段 `messageType` / `sessionId` / `text` 保留；`messageStr` 可作为 `text` 的别名返回一段时间。\n\n### 16.4 `GET /api/inbox`\n\n会话摘要新增：\n\n```json\n{\n  \"conversationId\": \"conv_01J...\",\n  \"lastMessage\": {\n    \"messageId\": \"msg_01J...\",\n    \"direction\": \"inbound\",\n    \"text\": \"你好\",\n    \"segments\": [{ \"type\": \"text\", \"text\": \"你好\" }],\n    \"occurredAt\": \"2026-11-13T10:00:00.000Z\"\n  }\n}\n```\n\n旧字段（最后一条文本、时间、未读数）全部保留。\n\n### 16.5 SSE\n\n`GET /api/events` 的 `data` 改为完整事件信封（§14.1），但**顶层保留**：\n\n```json\n{\n  \"protocolVersion\": \"1.0\",\n  \"eventId\": \"evt_01J...\",\n  \"eventType\": \"message.created\",\n  \"cursor\": 1842,\n  \"conversationId\": \"conv_01J...\",\n  \"messageId\": \"msg_01J...\",\n  \"receivedAt\": \"2026-11-13T10:00:00.120Z\",\n  \"data\": { \"...\": \"完整消息或事件载荷\" }\n}\n```\n\n旧客户端只读 `cursor/eventType/conversationId/messageId/receivedAt` 仍然工作。\n\n### 16.6 页面渲染规则\n\n- 优先按 `segments` 渲染；无 `segments` 时回退 `text`。\n- 不认识的段 ⇒ 显示 `unsupported.summary`，不隐藏整条消息。\n- `custom` ⇒ 显示 `fallbackText` + 「平台卡片」标记；可展开 `payload`（只读）。\n- `extensions` ⇒ 折叠在「更多信息」；`visibility=private` 不展示给其他用户。\n- 被降级的消息 ⇒ 显示「部分内容已降级为文本」。\n\n---\n\n## 17. 方向与自环\n\n### 17.1 方向判定\n\n| `direction` | 含义 |\n|---|---|\n| `inbound` | 外部用户发给当前账号 |\n| `outbound` | 当前账号发出 |\n| `system` | 平台系统消息/事件 |\n| `unknown` | 无法可靠判断 |\n\nprovider 必须显式设置 `isSelf`，不能只凭「发送者 ID 看起来不同」推断。\n\n### 17.2 各渠道判定依据\n\n| 渠道 | 判定依据 | 风险 |\n|---|---|---|\n| `wecom_kf` | `origin`：3=客户、5=接待人员 | **现有实现过滤反了**（详见映射表 §7） |\n| `wecom` | `MsgType≠event` | event 会形成自环 |\n| `mp` | `MsgType` 与 `FromUserName` | 被动回复不当会重复 |\n| `feishu` | `sender_type=user` | `app` 会形成自环 |\n| `dingtalk` | 消息体与机器人自身 ID | — |\n| `qqbot` | `author` 与机器人 openid | 被动回复窗口 |\n| `onebot` | `message_sent` 事件 / `self_id` | 开启回显会自环 |\n| `catbus` | `Message.from` 与当前账号 | xhs 代码未按发送者过滤 |\n| `http` | `from` 与 `isSelf` 字段 | 由接入方负责 |\n\n### 17.3 规则\n\n- `direction=outbound` 或 `sender.isSelf=true` 的消息：入库、展示，但**不得触发自动回复**。\n- 跨平台转发必须设置 `hopCount` 上限；不能只靠 `messageId` 去重阻止回声。\n- 出站消息同样写入 `messages` 与事件日志，页面才能看到完整时间线。\n\n---\n\n## 18. 安全与隐私\n\n1. `raw` 不进 AMS；诊断走 `rawRef`，需要独立权限与审计。\n2. `rawRef` 写入前必须脱敏：token、Cookie、Authorization、带签名的临时 URL。\n3. `native` 媒体绑定 connection，禁止跨账号使用。\n4. `url` 抓取限制协议、地址、大小、MIME、重定向；禁止内网与 metadata 地址。\n5. `base64` 有大小上限；超过阈值要求走上传。\n6. `extensions` / `custom.payload` 禁止放凭据；`visibility=private` 不参与导出与跨平台转发。\n7. 消息正文是**不可信输入**：不能解释为管理命令，不默认进入 AI 提示。\n8. 页面/机器人不能从请求体自报 `tenantId` / `botAppId`；由认证上下文绑定。\n9. 日志只记录内部 ID 与脱敏引用，不记录完整 raw、token、Cookie。\n\n---\n\n## 19. 版本与兼容\n\n- 当前 HTTP 和 SSE 使用 `protocolVersion: \"1.0\"`。版本反馈通过 `supportedVersions` 返回。\n- 可通过可选字段和新事件扩展此版本。待发送消息的 `nativeId: null` 是对出站占位的明确语义，调用方使用 `messageId` 作为消息主键。新增显式版本号前须发布协商规则。\n- 未知字段：忽略。\n- 未知入站段类型：转 `unsupported`。\n- 未知出站段类型：拒绝。\n- 未知事件类型：跳过。\n- major 不兼容：拒绝并返回支持版本列表。\n- 0.x 阶段允许带迁移说明的字段调整；1.0 后按上述规则。\n\n---\n\n## 20. Conformance 要求\n\n| # | 检查 | 判据 |\n|---|---|---|\n| 1 | Schema 校验 | 所有黄金样本通过；非法样本被拒 |\n| 2 | 段映射 | 每个 provider 的入站样例映射到 AMS 后字段正确 |\n| 3 | 会话键 | 两账号相同原生会话 ID 不串；dm/group 同 ID 不串 |\n| 4 | 方向 | `isSelf` / `direction` 正确；自发消息不触发自动回复 |\n| 5 | 媒体 | `native` 跨 connection 被拒；过期素材被拒；`file://` 被拒 |\n| 6 | 回复 | `replyTo` 三种 mode；过期返回 `REPLY_CONTEXT_EXPIRED` |\n| 7 | 提及 | `mention` 位置保留；不支持时降级有记录 |\n| 8 | 降级 | `reject` / `text` / `drop` 三种行为可复现；`transformations[]` 非空 |\n| 9 | 扩展 | 无 `description` 的扩展被拒；未知键被保留；`private` 不跨平台 |\n| 10 | 错误 | 重试分类与 `RISK_CONTROL` 不可重试 |\n| 11 | 幂等 | 同键同 payload replay；同键不同 payload 409 |\n| 12 | 页面兼容 | 旧 `text` 写法与旧 SSE 字段仍工作 |\n\n---\n\n## 21. 迁移路径\n\n| 阶段 | 内容 | 不改变 |\n|---|---|---|\n| P0 | 本文 + Schema + 映射表 + 黄金样本 | 代码 |\n| P1 | core 增加 AMS 归一化器与校验；legacy 字段保留 | provider |\n| P2 | 逐 provider 增加 `capabilities` 与 AMS 段映射；先 onebot，再官方渠道 | 页面 |\n| P3 | server 页面 API 接受 `segments` 并返回 AMS Message；SSE 带完整信封 | 旧字段 |\n| P4 | 机器人接入直接使用 AMS；不再新增协议 | — |\n\nlegacy → AMS 字段对照：\n\n| legacy | AMS |\n|---|---|\n| `channel` | `source.channelId` / `connection.providerId` |\n| `platform` | `connection.platform`（不直接出现在 Message） |\n| `way` | provider 元数据 |\n| `accountId` | `connectionId` 的组成部分 |\n| `messageType` | `conversation.kind` |\n| `sessionId` | `conversation.nativeId` |\n| `sessionKey` | deprecated，不进入 AMS |\n| `messageId` | `messageId`（内部）/ `nativeId`（平台） |\n| `messageStr` | `text` |\n| `segments` | `segments`（规范化后） |\n| `media` | 由 `segments` 派生 |\n| `timestamp` | `occurredAt` |\n| `raw` | `rawRef` |\n\n---\n\n## 22. 未决事项\n\n1. `senderId`（AllBot 侧 contact ID）如何跨 connection 合并、是否允许用户手动合并。\n2. `uploadId` 的存储与配额、清理策略。\n3. `card` 的跨平台降级是否要提供内置模板。\n4. `custom` 段是否允许同一平台 provider 之间的跨账号转发。\n5. `message.updated` / `message.deleted` 的平台支持矩阵需要逐渠道真机确认。\n6. 页面是否需要富媒体上传入口（当前只有文本）。\n7. `extensions` 的展示 UI 与隐私开关。\n8. 多租户下 `visibility=private` 的导出规则。\n\n---\n\n## 附录 A：字段速查\n\n```text\nMessage: protocolVersion, messageId, nativeId, direction, connectionId,\n         conversation{conversationId,kind,nativeId,threadId,title},\n         sender{senderId,nativeId,name,isSelf,type}, segments[], text,\n         replyTo?, occurredAt?, receivedAt, editedAt?, extensions?, rawRef?\n\nSegment: type, id?, extensions? + 类型字段\n   text{text,format?} mention{userId?,nativeId?,name?} mention_all{}\n   image{media,alt?,caption?} video{media,caption?,durationMs?}\n   audio{media,audioKind?,title?,durationMs?} file{media,filename?,caption?}\n   sticker{kind,id?,media?,alt?} location{latitude,longitude,title?,address?}\n   link{url,title?,description?,thumbnail?}\n   card{title?,subtitle?,theme?,blocks[],actions?,fallbackText}\n   custom{platform,schema,description,payload,fallbackText,visibility?}\n   unsupported{nativeType,summary,rawRef?}\n\nMediaRef: kind, (url|native|uploadId|data), mime, size, width?, height?,\n          durationMs?, sha256?, filename?, expiresAt?, thumbnail?\n\nOutgoing: protocolVersion, idempotencyKey, target{connectionId,conversationId},\n          segments[], replyTo?, fallbackPolicy, expiresAt?, extensions?\n```\n\n## 附录 B：黄金样本索引\n\n见 [ams-v1/examples/](ams-v1/examples/)：\n\n| 文件 | 用途 |\n|---|---|\n| `message-text.json` | 最小文本消息 |\n| `message-rich.json` | 文本 + @ + 图片 + 回复 |\n| `message-custom-card.json` | 抖音商品卡片（custom 段） |\n| `message-extension.json` | 未规定字段的自描述扩展 |\n| `message-custom-quote.json` | 出站引用：`\u003cprovider\u003e.quote.v1` custom 段 + 正文 |\n| `outgoing-text.json` | 页面发送文本 |\n| `outgoing-mixed.json` | 混合段 + 降级策略 |\n| `error-capability.json` | 能力不足错误 |\n| `invalid-*` | 反例：缺 messageId、双来源媒体、无 description 扩展 |\n| [page-roundtrip.md](ams-v1/examples/page-roundtrip.md) | 页面收发的完整往返：入站报文 → AMS → SSE → 页面发送 → 平台出站 |\n\n## 附录 C：调研证据索引\n\n- 官方六渠道：`docs/research/channel-protocols-official.md`\n- OneBot 11/12、Milky、catbus：`docs/research/channel-protocols-protocol-cli.md`\n- planned 渠道与通用 webhook：`docs/research/channel-protocols-planned-webhook.md`\n- 跨生态消息模型：`docs/research/message-model-comparison.md`\n"},"schema":{"title":"JSON Schema","filename":"schema.json","text":"{\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"$id\": \"https://allbot.local/ams/v1/schema.json\",\n  \"title\": \"AllBot Message Standard v1\",\n  \"description\": \"AMS v1 公共消息契约。顶层校验 Message；Outgoing / EventEnvelope / Capability / Error 通过 $defs 引用。\",\n  \"$ref\": \"#/$defs/message\",\n  \"$defs\": {\n    \"id\": {\n      \"type\": \"string\",\n      \"minLength\": 1\n    },\n    \"timestamp\": {\n      \"type\": \"string\",\n      \"format\": \"date-time\",\n      \"description\": \"RFC3339 UTC 毫秒，例如 2026-11-13T10:00:00.000Z\"\n    },\n    \"visibility\": {\n      \"enum\": [\"public\", \"private\"]\n    },\n    \"direction\": {\n      \"enum\": [\"inbound\", \"outbound\", \"system\", \"unknown\"]\n    },\n    \"conversationKind\": {\n      \"enum\": [\"dm\", \"group\"]\n    },\n    \"sender\": {\n      \"type\": \"object\",\n      \"required\": [\"senderId\", \"isSelf\"],\n      \"properties\": {\n        \"senderId\": { \"$ref\": \"#/$defs/id\" },\n        \"nativeId\": {\n          \"oneOf\": [{ \"type\": \"string\" }, { \"type\": \"null\" }]\n        },\n        \"name\": { \"type\": \"string\" },\n        \"isSelf\": { \"type\": \"boolean\" },\n        \"type\": {\n          \"enum\": [\"user\", \"bot\", \"system\", \"unknown\"]\n        }\n      }\n    },\n    \"conversation\": {\n      \"type\": \"object\",\n      \"required\": [\"conversationId\", \"kind\", \"nativeId\", \"threadId\"],\n      \"properties\": {\n        \"conversationId\": { \"$ref\": \"#/$defs/id\" },\n        \"kind\": { \"$ref\": \"#/$defs/conversationKind\" },\n        \"nativeId\": { \"$ref\": \"#/$defs/id\" },\n        \"threadId\": {\n          \"oneOf\": [{ \"type\": \"string\" }, { \"type\": \"null\" }]\n        },\n        \"title\": { \"type\": \"string\" }\n      }\n    },\n    \"replyTo\": {\n      \"type\": \"object\",\n      \"required\": [\"messageId\", \"mode\"],\n      \"properties\": {\n        \"messageId\": { \"$ref\": \"#/$defs/id\" },\n        \"nativeMessageId\": { \"type\": \"string\" },\n        \"mode\": {\n          \"enum\": [\"quote\", \"thread\", \"passive\"]\n        },\n        \"fallbackText\": { \"type\": \"string\" },\n        \"expiresAt\": { \"$ref\": \"#/$defs/timestamp\" }\n      }\n    },\n    \"mediaBase\": {\n      \"type\": \"object\",\n      \"description\": \"入站允许 mime/size/宽高/时长缺失；出站必须完整，由 validateMediaRef(direction=outbound) 强制。\",\n      \"properties\": {\n        \"mime\": {\n          \"type\": \"string\",\n          \"pattern\": \"^[a-zA-Z0-9][a-zA-Z0-9!#$\u0026^_.+-]*/[a-zA-Z0-9][a-zA-Z0-9!#$\u0026^_.+-]*$\"\n        },\n        \"size\": { \"type\": \"integer\", \"minimum\": 0 },\n        \"width\": { \"type\": \"integer\", \"minimum\": 1 },\n        \"height\": { \"type\": \"integer\", \"minimum\": 1 },\n        \"durationMs\": { \"type\": \"integer\", \"minimum\": 0 },\n        \"sha256\": { \"type\": \"string\", \"pattern\": \"^[a-fA-F0-9]{64}$\" },\n        \"filename\": { \"type\": \"string\" },\n        \"expiresAt\": { \"$ref\": \"#/$defs/timestamp\" },\n        \"thumbnail\": { \"$ref\": \"#/$defs/mediaRef\" }\n      }\n    },\n    \"mediaUrl\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/mediaBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"kind\", \"url\"],\n          \"properties\": {\n            \"kind\": { \"const\": \"url\" },\n            \"url\": { \"type\": \"string\", \"format\": \"uri\", \"pattern\": \"^https?://\" }\n          },\n          \"not\": {\n            \"anyOf\": [\n              { \"required\": [\"native\"] },\n              { \"required\": [\"uploadId\"] },\n              { \"required\": [\"data\"] }\n            ]\n          }\n        }\n      ]\n    },\n    \"mediaNative\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/mediaBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"kind\", \"native\"],\n          \"properties\": {\n            \"kind\": { \"const\": \"native\" },\n            \"native\": {\n              \"type\": \"object\",\n              \"required\": [\"platform\", \"connectionId\", \"id\"],\n              \"properties\": {\n                \"platform\": { \"type\": \"string\", \"minLength\": 1 },\n                \"connectionId\": { \"$ref\": \"#/$defs/id\" },\n                \"id\": { \"$ref\": \"#/$defs/id\" },\n                \"expiresAt\": { \"$ref\": \"#/$defs/timestamp\" }\n              }\n            }\n          },\n          \"not\": {\n            \"anyOf\": [\n              { \"required\": [\"url\"] },\n              { \"required\": [\"uploadId\"] },\n              { \"required\": [\"data\"] }\n            ]\n          }\n        }\n      ]\n    },\n    \"mediaUpload\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/mediaBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"kind\", \"uploadId\"],\n          \"properties\": {\n            \"kind\": { \"const\": \"uploadId\" },\n            \"uploadId\": { \"$ref\": \"#/$defs/id\" }\n          },\n          \"not\": {\n            \"anyOf\": [\n              { \"required\": [\"url\"] },\n              { \"required\": [\"native\"] },\n              { \"required\": [\"data\"] }\n            ]\n          }\n        }\n      ]\n    },\n    \"mediaData\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/mediaBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"kind\", \"data\"],\n          \"properties\": {\n            \"kind\": { \"const\": \"data\" },\n            \"data\": {\n              \"type\": \"string\",\n              \"contentEncoding\": \"base64\",\n              \"maxLength\": 349526\n            }\n          },\n          \"not\": {\n            \"anyOf\": [\n              { \"required\": [\"url\"] },\n              { \"required\": [\"native\"] },\n              { \"required\": [\"uploadId\"] }\n            ]\n          }\n        }\n      ]\n    },\n    \"mediaRef\": {\n      \"description\": \"媒体引用：kind 决定唯一来源。禁止 file:// 与本地路径。\",\n      \"oneOf\": [\n        { \"$ref\": \"#/$defs/mediaUrl\" },\n        { \"$ref\": \"#/$defs/mediaNative\" },\n        { \"$ref\": \"#/$defs/mediaUpload\" },\n        { \"$ref\": \"#/$defs/mediaData\" }\n      ]\n    },\n    \"extensionEntry\": {\n      \"type\": \"object\",\n      \"required\": [\"description\", \"value\"],\n      \"properties\": {\n        \"description\": {\n          \"type\": \"string\",\n          \"minLength\": 2,\n          \"description\": \"必填：用中文写清这个字段是什么、包含哪些信息、从哪来。\"\n        },\n        \"schema\": { \"type\": \"string\", \"minLength\": 1 },\n        \"docUrl\": { \"type\": \"string\", \"format\": \"uri\" },\n        \"value\": {},\n        \"fallbackText\": { \"type\": \"string\" },\n        \"visibility\": { \"$ref\": \"#/$defs/visibility\" }\n      }\n    },\n    \"extensions\": {\n      \"type\": \"object\",\n      \"description\": \"协议未规定字段的入口。键必须带命名空间；每个条目必须自描述。\",\n      \"propertyNames\": {\n        \"pattern\": \"^(?:[a-z][a-z0-9-]*|x-[a-z0-9-]+)\\\\.[a-z0-9][a-z0-9._-]*$\"\n      },\n      \"additionalProperties\": { \"$ref\": \"#/$defs/extensionEntry\" }\n    },\n    \"segmentBase\": {\n      \"type\": \"object\",\n      \"required\": [\"type\"],\n      \"properties\": {\n        \"type\": { \"type\": \"string\" },\n        \"id\": { \"$ref\": \"#/$defs/id\" },\n        \"extensions\": { \"$ref\": \"#/$defs/extensions\" }\n      }\n    },\n    \"textSegment\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/segmentBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"text\"],\n          \"properties\": {\n            \"type\": { \"const\": \"text\" },\n            \"text\": { \"type\": \"string\" },\n            \"format\": { \"enum\": [\"plain\", \"markdown\"] }\n          }\n        }\n      ]\n    },\n    \"mentionSegment\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/segmentBase\" },\n        {\n          \"type\": \"object\",\n          \"properties\": {\n            \"type\": { \"const\": \"mention\" },\n            \"userId\": { \"$ref\": \"#/$defs/id\" },\n            \"nativeId\": { \"type\": \"string\" },\n            \"name\": { \"type\": \"string\" }\n          },\n          \"anyOf\": [\n            { \"required\": [\"userId\"] },\n            { \"required\": [\"nativeId\"] },\n            { \"required\": [\"name\"] }\n          ]\n        }\n      ]\n    },\n    \"mentionAllSegment\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/segmentBase\" },\n        {\n          \"type\": \"object\",\n          \"properties\": {\n            \"type\": { \"const\": \"mention_all\" }\n          }\n        }\n      ]\n    },\n    \"imageSegment\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/segmentBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"media\"],\n          \"properties\": {\n            \"type\": { \"const\": \"image\" },\n            \"media\": { \"$ref\": \"#/$defs/mediaRef\" },\n            \"alt\": { \"type\": \"string\" },\n            \"caption\": { \"type\": \"string\" }\n          }\n        }\n      ]\n    },\n    \"videoSegment\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/segmentBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"media\"],\n          \"properties\": {\n            \"type\": { \"const\": \"video\" },\n            \"media\": { \"$ref\": \"#/$defs/mediaRef\" },\n            \"caption\": { \"type\": \"string\" },\n            \"durationMs\": { \"type\": \"integer\", \"minimum\": 0 }\n          }\n        }\n      ]\n    },\n    \"audioSegment\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/segmentBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"media\"],\n          \"properties\": {\n            \"type\": { \"const\": \"audio\" },\n            \"media\": { \"$ref\": \"#/$defs/mediaRef\" },\n            \"audioKind\": { \"enum\": [\"voice\", \"music\"] },\n            \"title\": { \"type\": \"string\" },\n            \"durationMs\": { \"type\": \"integer\", \"minimum\": 0 }\n          }\n        }\n      ]\n    },\n    \"fileSegment\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/segmentBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"media\"],\n          \"properties\": {\n            \"type\": { \"const\": \"file\" },\n            \"media\": { \"$ref\": \"#/$defs/mediaRef\" },\n            \"filename\": { \"type\": \"string\" },\n            \"caption\": { \"type\": \"string\" }\n          }\n        }\n      ]\n    },\n    \"stickerSegment\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/segmentBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"kind\"],\n          \"properties\": {\n            \"type\": { \"const\": \"sticker\" },\n            \"kind\": { \"enum\": [\"face\", \"sticker\", \"emoji\"] },\n            \"id\": { \"type\": \"string\" },\n            \"media\": { \"$ref\": \"#/$defs/mediaRef\" },\n            \"alt\": { \"type\": \"string\" }\n          }\n        }\n      ]\n    },\n    \"locationSegment\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/segmentBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"latitude\", \"longitude\"],\n          \"properties\": {\n            \"type\": { \"const\": \"location\" },\n            \"latitude\": { \"type\": \"number\", \"minimum\": -90, \"maximum\": 90 },\n            \"longitude\": { \"type\": \"number\", \"minimum\": -180, \"maximum\": 180 },\n            \"title\": { \"type\": \"string\" },\n            \"address\": { \"type\": \"string\" }\n          }\n        }\n      ]\n    },\n    \"linkSegment\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/segmentBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"url\"],\n          \"properties\": {\n            \"type\": { \"const\": \"link\" },\n            \"url\": { \"type\": \"string\", \"format\": \"uri\" },\n            \"title\": { \"type\": \"string\" },\n            \"description\": { \"type\": \"string\" },\n            \"thumbnail\": { \"$ref\": \"#/$defs/mediaRef\" }\n          }\n        }\n      ]\n    },\n    \"cardBlock\": {\n      \"oneOf\": [\n        {\n          \"type\": \"object\",\n          \"required\": [\"type\", \"text\"],\n          \"properties\": {\n            \"type\": { \"const\": \"text\" },\n            \"text\": { \"type\": \"string\" },\n            \"format\": { \"enum\": [\"plain\", \"markdown\"] }\n          }\n        },\n        {\n          \"type\": \"object\",\n          \"required\": [\"type\", \"fields\"],\n          \"properties\": {\n            \"type\": { \"const\": \"fields\" },\n            \"fields\": {\n              \"type\": \"array\",\n              \"items\": {\n                \"type\": \"object\",\n                \"required\": [\"label\", \"value\"],\n                \"properties\": {\n                  \"label\": { \"type\": \"string\" },\n                  \"value\": { \"type\": \"string\" }\n                }\n              }\n            }\n          }\n        },\n        {\n          \"type\": \"object\",\n          \"required\": [\"type\", \"media\"],\n          \"properties\": {\n            \"type\": { \"const\": \"image\" },\n            \"media\": { \"$ref\": \"#/$defs/mediaRef\" },\n            \"alt\": { \"type\": \"string\" }\n          }\n        },\n        {\n          \"type\": \"object\",\n          \"required\": [\"type\"],\n          \"properties\": {\n            \"type\": { \"const\": \"divider\" }\n          }\n        },\n        {\n          \"type\": \"object\",\n          \"required\": [\"type\", \"url\"],\n          \"properties\": {\n            \"type\": { \"const\": \"link\" },\n            \"url\": { \"type\": \"string\", \"format\": \"uri\" },\n            \"title\": { \"type\": \"string\" }\n          }\n        }\n      ]\n    },\n    \"cardAction\": {\n      \"type\": \"object\",\n      \"required\": [\"id\", \"label\"],\n      \"properties\": {\n        \"id\": { \"$ref\": \"#/$defs/id\" },\n        \"label\": { \"type\": \"string\" },\n        \"style\": { \"enum\": [\"default\", \"primary\", \"danger\"] },\n        \"value\": { \"type\": \"string\" },\n        \"url\": { \"type\": \"string\", \"format\": \"uri\" }\n      }\n    },\n    \"cardSegment\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/segmentBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"fallbackText\"],\n          \"properties\": {\n            \"type\": { \"const\": \"card\" },\n            \"title\": { \"type\": \"string\" },\n            \"subtitle\": { \"type\": \"string\" },\n            \"theme\": { \"type\": \"string\" },\n            \"blocks\": {\n              \"type\": \"array\",\n              \"items\": { \"$ref\": \"#/$defs/cardBlock\" },\n              \"maxItems\": 20\n            },\n            \"actions\": {\n              \"type\": \"array\",\n              \"items\": { \"$ref\": \"#/$defs/cardAction\" },\n              \"maxItems\": 10\n            },\n            \"fallbackText\": { \"type\": \"string\", \"minLength\": 1 }\n          }\n        }\n      ]\n    },\n    \"customSegment\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/segmentBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"platform\", \"schema\", \"description\", \"payload\", \"fallbackText\"],\n          \"properties\": {\n            \"type\": { \"const\": \"custom\" },\n            \"platform\": { \"type\": \"string\", \"minLength\": 1 },\n            \"schema\": {\n              \"type\": \"string\",\n              \"pattern\": \"^[a-z][a-z0-9-]*\\\\.[a-zA-Z0-9._-]+\\\\.v?[0-9]+$\"\n            },\n            \"description\": {\n              \"type\": \"string\",\n              \"minLength\": 2,\n              \"description\": \"必填：写清这个平台块是什么、包含哪些信息。\"\n            },\n            \"payload\": { \"type\": \"object\" },\n            \"fallbackText\": { \"type\": \"string\", \"minLength\": 1 },\n            \"visibility\": { \"$ref\": \"#/$defs/visibility\" }\n          }\n        }\n      ]\n    },\n    \"unsupportedSegment\": {\n      \"allOf\": [\n        { \"$ref\": \"#/$defs/segmentBase\" },\n        {\n          \"type\": \"object\",\n          \"required\": [\"nativeType\", \"summary\"],\n          \"properties\": {\n            \"type\": { \"const\": \"unsupported\" },\n            \"nativeType\": { \"type\": \"string\" },\n            \"summary\": { \"type\": \"string\" },\n            \"rawRef\": { \"$ref\": \"#/$defs/id\" }\n          }\n        }\n      ]\n    },\n    \"inboundSegment\": {\n      \"oneOf\": [\n        { \"$ref\": \"#/$defs/textSegment\" },\n        { \"$ref\": \"#/$defs/mentionSegment\" },\n        { \"$ref\": \"#/$defs/mentionAllSegment\" },\n        { \"$ref\": \"#/$defs/imageSegment\" },\n        { \"$ref\": \"#/$defs/videoSegment\" },\n        { \"$ref\": \"#/$defs/audioSegment\" },\n        { \"$ref\": \"#/$defs/fileSegment\" },\n        { \"$ref\": \"#/$defs/stickerSegment\" },\n        { \"$ref\": \"#/$defs/locationSegment\" },\n        { \"$ref\": \"#/$defs/linkSegment\" },\n        { \"$ref\": \"#/$defs/cardSegment\" },\n        { \"$ref\": \"#/$defs/customSegment\" },\n        { \"$ref\": \"#/$defs/unsupportedSegment\" }\n      ]\n    },\n    \"outboundSegment\": {\n      \"description\": \"出站禁止 unsupported 段。\",\n      \"oneOf\": [\n        { \"$ref\": \"#/$defs/textSegment\" },\n        { \"$ref\": \"#/$defs/mentionSegment\" },\n        { \"$ref\": \"#/$defs/mentionAllSegment\" },\n        { \"$ref\": \"#/$defs/imageSegment\" },\n        { \"$ref\": \"#/$defs/videoSegment\" },\n        { \"$ref\": \"#/$defs/audioSegment\" },\n        { \"$ref\": \"#/$defs/fileSegment\" },\n        { \"$ref\": \"#/$defs/stickerSegment\" },\n        { \"$ref\": \"#/$defs/locationSegment\" },\n        { \"$ref\": \"#/$defs/linkSegment\" },\n        { \"$ref\": \"#/$defs/cardSegment\" },\n        { \"$ref\": \"#/$defs/customSegment\" }\n      ]\n    },\n    \"message\": {\n      \"type\": \"object\",\n      \"required\": [\n        \"protocolVersion\",\n        \"messageId\",\n        \"nativeId\",\n        \"direction\",\n        \"connectionId\",\n        \"conversation\",\n        \"sender\",\n        \"segments\",\n        \"text\",\n        \"receivedAt\"\n      ],\n      \"allOf\": [\n        {\n          \"if\": { \"properties\": { \"nativeId\": { \"type\": \"null\" } } },\n          \"then\": { \"required\": [\"commandId\"], \"properties\": { \"direction\": { \"const\": \"outbound\" } } }\n        }\n      ],\n      \"properties\": {\n        \"protocolVersion\": { \"const\": \"1.0\" },\n        \"messageId\": { \"$ref\": \"#/$defs/id\" },\n        \"nativeId\": { \"oneOf\": [{ \"$ref\": \"#/$defs/id\" }, { \"type\": \"null\" }] },\n        \"commandId\": { \"$ref\": \"#/$defs/id\" },\n        \"direction\": { \"$ref\": \"#/$defs/direction\" },\n        \"connectionId\": { \"$ref\": \"#/$defs/id\" },\n        \"conversation\": { \"$ref\": \"#/$defs/conversation\" },\n        \"sender\": { \"$ref\": \"#/$defs/sender\" },\n        \"segments\": {\n          \"type\": \"array\",\n          \"minItems\": 1,\n          \"items\": { \"$ref\": \"#/$defs/inboundSegment\" }\n        },\n        \"text\": { \"type\": \"string\" },\n        \"replyTo\": {\n          \"oneOf\": [{ \"$ref\": \"#/$defs/replyTo\" }, { \"type\": \"null\" }]\n        },\n        \"occurredAt\": { \"$ref\": \"#/$defs/timestamp\" },\n        \"receivedAt\": { \"$ref\": \"#/$defs/timestamp\" },\n        \"editedAt\": {\n          \"oneOf\": [{ \"$ref\": \"#/$defs/timestamp\" }, { \"type\": \"null\" }]\n        },\n        \"extensions\": { \"$ref\": \"#/$defs/extensions\" },\n        \"delivery\": {\n          \"type\": \"object\",\n          \"required\": [\"status\"],\n          \"properties\": {\n            \"status\": { \"$ref\": \"#/$defs/commandStatus\" },\n            \"error\": { \"type\": [\"string\", \"null\"] }\n          }\n        },\n        \"rawRef\": {\n          \"oneOf\": [{ \"$ref\": \"#/$defs/id\" }, { \"type\": \"null\" }]\n        }\n      }\n    },\n    \"outgoing\": {\n      \"type\": \"object\",\n      \"required\": [\n        \"protocolVersion\",\n        \"idempotencyKey\",\n        \"target\",\n        \"segments\",\n        \"fallbackPolicy\"\n      ],\n      \"properties\": {\n        \"protocolVersion\": { \"const\": \"1.0\" },\n        \"idempotencyKey\": { \"$ref\": \"#/$defs/id\" },\n        \"target\": {\n          \"type\": \"object\",\n          \"required\": [\"connectionId\", \"conversationId\"],\n          \"properties\": {\n            \"connectionId\": { \"$ref\": \"#/$defs/id\" },\n            \"conversationId\": { \"$ref\": \"#/$defs/id\" }\n          }\n        },\n        \"segments\": {\n          \"type\": \"array\",\n          \"minItems\": 1,\n          \"items\": { \"$ref\": \"#/$defs/outboundSegment\" }\n        },\n        \"replyTo\": { \"$ref\": \"#/$defs/replyTo\" },\n        \"fallbackPolicy\": {\n          \"enum\": [\"reject\", \"text\", \"drop\"]\n        },\n        \"expiresAt\": { \"$ref\": \"#/$defs/timestamp\" },\n        \"extensions\": { \"$ref\": \"#/$defs/extensions\" }\n      }\n    },\n    \"commandStatus\": {\n      \"enum\": [\"accepted\", \"queued\", \"sending\", \"submitted\", \"retry_wait\", \"failed\", \"unknown\", \"expired\", \"cancelled\"]\n    },\n    \"sendAccepted\": {\n      \"type\": \"object\",\n      \"required\": [\"ok\", \"commandId\", \"messageId\", \"conversationId\", \"status\", \"replay\"],\n      \"properties\": {\n        \"ok\": { \"const\": true },\n        \"commandId\": { \"$ref\": \"#/$defs/id\" },\n        \"messageId\": { \"$ref\": \"#/$defs/id\" },\n        \"conversationId\": { \"$ref\": \"#/$defs/id\" },\n        \"status\": { \"$ref\": \"#/$defs/commandStatus\" },\n        \"replay\": { \"type\": \"boolean\" },\n        \"transformations\": { \"type\": \"array\", \"items\": { \"type\": \"object\" } }\n      }\n    },\n    \"commandStatusData\": {\n      \"type\": \"object\",\n      \"required\": [\"commandId\", \"messageId\", \"nativeId\", \"status\"],\n      \"properties\": {\n        \"commandId\": { \"$ref\": \"#/$defs/id\" },\n        \"messageId\": { \"$ref\": \"#/$defs/id\" },\n        \"nativeId\": { \"oneOf\": [{ \"$ref\": \"#/$defs/id\" }, { \"type\": \"null\" }] },\n        \"status\": { \"$ref\": \"#/$defs/commandStatus\" },\n        \"attempt\": { \"type\": \"integer\", \"minimum\": 1 },\n        \"error\": {\n          \"type\": \"object\",\n          \"required\": [\"code\"],\n          \"properties\": { \"code\": { \"$ref\": \"#/$defs/id\" } }\n        },\n        \"transformations\": { \"type\": \"array\", \"items\": { \"type\": \"object\" } }\n      }\n    },\n    \"messageMergedData\": {\n      \"type\": \"object\",\n      \"required\": [\"messageId\", \"mergedMessageId\"],\n      \"properties\": {\n        \"messageId\": { \"$ref\": \"#/$defs/id\" },\n        \"mergedMessageId\": { \"$ref\": \"#/$defs/id\" }\n      }\n    },\n    \"eventEnvelope\": {\n      \"type\": \"object\",\n      \"required\": [\n        \"protocolVersion\",\n        \"eventId\",\n        \"eventType\",\n        \"source\",\n        \"receivedAt\",\n        \"cursor\",\n        \"data\"\n      ],\n      \"allOf\": [\n        {\n          \"if\": { \"properties\": { \"eventType\": { \"const\": \"message.created\" } } },\n          \"then\": { \"properties\": { \"data\": { \"$ref\": \"#/$defs/message\" } } }\n        },\n        {\n          \"if\": { \"properties\": { \"eventType\": { \"const\": \"command.status\" } } },\n          \"then\": { \"properties\": { \"data\": { \"$ref\": \"#/$defs/commandStatusData\" } } }\n        },\n        {\n          \"if\": { \"properties\": { \"eventType\": { \"const\": \"message.merged\" } } },\n          \"then\": { \"properties\": { \"data\": { \"$ref\": \"#/$defs/messageMergedData\" } } }\n        }\n      ],\n      \"properties\": {\n        \"protocolVersion\": { \"const\": \"1.0\" },\n        \"eventId\": { \"$ref\": \"#/$defs/id\" },\n        \"eventType\": {\n          \"type\": \"string\",\n          \"pattern\": \"^[a-z][a-z0-9]*\\\\.[a-z][a-z0-9_]*$\"\n        },\n        \"source\": {\n          \"type\": \"object\",\n          \"required\": [\"channelId\", \"connectionId\"],\n          \"properties\": {\n            \"channelId\": { \"$ref\": \"#/$defs/id\" },\n            \"connectionId\": { \"$ref\": \"#/$defs/id\" }\n          }\n        },\n        \"occurredAt\": { \"$ref\": \"#/$defs/timestamp\" },\n        \"receivedAt\": { \"$ref\": \"#/$defs/timestamp\" },\n        \"cursor\": {\n          \"oneOf\": [\n            { \"type\": \"string\", \"pattern\": \"^[0-9]+$\" },\n            { \"type\": \"integer\", \"minimum\": 0 }\n          ]\n        },\n        \"data\": { \"type\": \"object\" }\n      }\n    },\n    \"capability\": {\n      \"type\": \"object\",\n      \"required\": [\"chatTypes\", \"segments\"],\n      \"properties\": {\n        \"chatTypes\": {\n          \"type\": \"array\",\n          \"minItems\": 1,\n          \"items\": { \"$ref\": \"#/$defs/conversationKind\" }\n        },\n        \"segments\": {\n          \"type\": \"object\",\n          \"required\": [\"receive\", \"send\"],\n          \"properties\": {\n            \"receive\": {\n              \"type\": \"array\",\n              \"items\": {\n                \"enum\": [\n                  \"text\", \"mention\", \"mention_all\", \"image\", \"video\", \"audio\",\n                  \"file\", \"sticker\", \"location\", \"link\", \"card\", \"custom\", \"unsupported\"\n                ]\n              }\n            },\n            \"send\": {\n              \"type\": \"array\",\n              \"items\": {\n                \"enum\": [\n                  \"text\", \"mention\", \"mention_all\", \"image\", \"video\", \"audio\",\n                  \"file\", \"sticker\", \"location\", \"link\", \"card\", \"custom\"\n                ]\n              }\n            }\n          }\n        },\n        \"custom\": {\n          \"type\": \"array\",\n          \"items\": { \"type\": \"string\" }\n        },\n        \"extensions\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"send\": {\n              \"type\": \"array\",\n              \"items\": {\n                \"type\": \"string\",\n                \"pattern\": \"^[a-z][a-z0-9-]*\\\\.[a-z0-9][a-z0-9._-]*$\"\n              }\n            }\n          },\n          \"required\": [\"send\"]\n        },\n        \"mentions\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"users\": { \"type\": \"boolean\" },\n            \"all\": { \"type\": \"boolean\" },\n            \"requiresGroup\": { \"type\": \"boolean\" }\n          }\n        },\n        \"reply\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"quote\": { \"type\": \"boolean\" },\n            \"thread\": { \"type\": \"boolean\" },\n            \"passive\": { \"type\": \"boolean\" }\n          }\n        },\n        \"edit\": { \"type\": \"boolean\" },\n        \"delete\": { \"type\": \"boolean\" },\n        \"read\": { \"type\": \"boolean\" },\n        \"maxTextLength\": {\n          \"type\": \"object\",\n          \"required\": [\"value\", \"unit\"],\n          \"properties\": {\n            \"value\": { \"type\": \"integer\", \"minimum\": 1 },\n            \"unit\": { \"enum\": [\"codepoints\", \"utf16\", \"bytes\"] }\n          }\n        },\n        \"maxSegments\": { \"type\": \"integer\", \"minimum\": 1 },\n        \"media\": {\n          \"type\": \"object\",\n          \"additionalProperties\": {\n            \"type\": \"object\",\n            \"required\": [\"maxBytes\", \"mime\"],\n            \"properties\": {\n              \"maxBytes\": { \"type\": \"integer\", \"minimum\": 1 },\n              \"mime\": {\n                \"type\": \"array\",\n                \"minItems\": 1,\n                \"items\": { \"type\": \"string\" }\n              }\n            }\n          }\n        },\n        \"reliability\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"eventReplay\": { \"type\": \"boolean\" },\n            \"nativeIdempotency\": { \"type\": \"boolean\" },\n            \"deliveryReceipt\": { \"type\": \"boolean\" },\n            \"readReceipt\": { \"type\": \"boolean\" }\n          }\n        }\n      }\n    },\n    \"error\": {\n      \"type\": \"object\",\n      \"required\": [\"error\"],\n      \"properties\": {\n        \"error\": {\n          \"type\": \"object\",\n          \"required\": [\"code\", \"category\", \"message\", \"retryable\", \"outcomeKnown\"],\n          \"properties\": {\n            \"code\": { \"type\": \"string\", \"pattern\": \"^[A-Z][A-Z0-9_]*$\" },\n            \"category\": {\n              \"enum\": [\n                \"validation\", \"auth\", \"capability\", \"rate_limit\",\n                \"transport\", \"platform\", \"conflict\", \"internal\"\n              ]\n            },\n            \"message\": { \"type\": \"string\" },\n            \"retryable\": { \"type\": \"boolean\" },\n            \"outcomeKnown\": { \"type\": \"boolean\" },\n            \"retryAfterMs\": {\n              \"oneOf\": [{ \"type\": \"integer\", \"minimum\": 0 }, { \"type\": \"null\" }]\n            },\n            \"platformCode\": {\n              \"oneOf\": [{ \"type\": \"string\" }, { \"type\": \"null\" }]\n            },\n            \"traceId\": { \"type\": \"string\" },\n            \"details\": { \"type\": \"object\" }\n          }\n        }\n      }\n    }\n  }\n}\n"},"http":{"title":"HTTP 接入说明","filename":"http.md","text":"# 通用 HTTP webhook（`http`）接入配置\n\n\u003e 配置段：`http` ｜ 方式：webhook ｜ 状态：🟡 代码就绪（L3，真进程 E2E）\n\u003e 唯一零平台凭据、可本地完整验证的渠道。\n\n## 1. 要创建什么\n\n不需要平台账号。只要一个能向 AllBot 发 HTTP POST 的系统或脚本。\n\n## 2. 在哪配置\n\n配置的是 AllBot 自己监听的地址：\n\n```json\n{\n  \"http\": {\n    \"accounts\": [\n      {\n        \"id\": \"local\",\n        \"port\": 8787,\n        \"path\": \"/inbound\",\n        \"token\": \"可选，自定义\",\n        \"replyUrl\": \"http://127.0.0.1:8788/reply\"\n      }\n    ]\n  }\n}\n```\n\n| 字段 | 说明 |\n|---|---|\n| `port` / `path` | 本机监听地址，默认 `8787` / `/inbound` |\n| `token` | 可选；填了就必须带 `x-allbot-token` 请求头或 `?token=` |\n| `replyUrl` | AllBot 出站时 POST 到这里；不填则只入站 |\n\n## 3. 入站格式\n\n```bash\ncurl -X POST http://127.0.0.1:8787/inbound \\\n  -H \"content-type: application/json\" \\\n  -H \"x-allbot-token: 你的 token\" \\\n  -d '{\n    \"messageId\": \"demo-1\",\n    \"conversationId\": \"peer-1\",\n    \"sender\": { \"id\": \"user-1\", \"name\": \"张三\" },\n    \"text\": \"你好\"\n  }'\n```\n\n兼容字段：`id`、`sessionId` / `chatId`、`from`、`content` / `message`、`attachments`、`segments`。\n群聊用 `conversationId: \"group:\u003cid\u003e\"` 或 `messageType: \"group\"`。\n\n## 4. 出站格式\n\nAllBot 会 POST 到 `replyUrl`：\n\n```json\n{\n  \"conversationId\": \"peer-1\",\n  \"text\": \"回复内容\",\n  \"segments\": [{ \"type\": \"text\", \"text\": \"回复内容\" }]\n}\n```\n\n## 5. 验证\n\n```bash\nnode packages/cli/index.js listen --jsonl --config ./allbot.config.json\n# 另一个终端\nnode packages/cli/index.js send http local dm peer-1 \"hello\"\n```\n\n`listen` 应打印入站/出站；`send` 返回 `status:\"accepted\"`。没有接收端时出站会按失败分类。\n\n## 6. 常见问题\n\n| 现象 | 处理 |\n|---|---|\n| 401 | 配置了 `token` 但请求没带 `x-allbot-token` 或 `?token=` |\n| 收不到 | 检查端口、路径、content-type |\n| 回复失败 | `replyUrl` 未启动或不可达；这是出站失败，不是入站问题 |\n\n## 7. 用配置接入独立外部渠道\n\n把下面的对象加入本机 `allbot.config.json` 的 `http.channels` 数组，然后重启 AllBot。ID 使用 `x-` 前缀并保持唯一，每个账号使用自己的 token 和监听端口。默认监听 `127.0.0.1`，示例中的 token 仅为占位。\n\n```json\n{\n  \"id\": \"x-acme-orders\",\n  \"label\": \"订单系统\",\n  \"accounts\": [\n    {\n      \"id\": \"shop\",\n      \"port\": 8789,\n      \"token\": \"REPLACE_WITH_YOUR_TOKEN\",\n      \"replyUrl\": \"http://127.0.0.1:8790/reply\"\n    }\n  ],\n  \"capabilities\": {\n    \"chatTypes\": [\"dm\"],\n    \"segments\": { \"receive\": [\"text\", \"custom\"], \"send\": [\"text\", \"custom\"] },\n    \"custom\": [\"x-acme-orders.card.v1\"],\n    \"extensions\": { \"send\": [\"x-acme.order-id\"] }\n  }\n}\n```\n\n外部系统用 `x-allbot-token` 请求头向账号的 `/inbound` 提交 JSON。结构化入站用 `nativeId`、`conversation.nativeId`、`conversation.kind` 和非空 `segments`，可附 `conversation.threadId`、`sender`、`occurredAt`、`replyTo` 和 `extensions`。可选的 `protocolVersion` 为 `\"1.0\"`。也接受 §3 的简写。通用适配器以本地绑定的渠道和账号认定来源。重复提交返回成功，格式或校验错误返回 `400` 或 `422`，存储失败返回 `503`。\n\n```json\n{\n  \"nativeId\": \"order-message-1\",\n  \"conversation\": { \"nativeId\": \"customer-7\", \"kind\": \"dm\" },\n  \"sender\": { \"nativeId\": \"customer-7\", \"name\": \"客户 7\" },\n  \"segments\": [{ \"type\": \"text\", \"text\": \"订单发货了吗？\" }],\n  \"extensions\": {\n    \"x-acme.order-id\": {\n      \"description\": \"订单系统的订单编号\",\n      \"value\": \"ACME-42\"\n    }\n  }\n}\n```\n\n### 自定义入站字段\n\n接入方可以自行定义原始报文。通用 HTTP 端点接收上面的结构化格式和 §3 的简写。原协议如果使用 `mid`、`customer_key` 等字段名，由接入方的适配器把它们映射到 `nativeId` 与 `conversation.nativeId`，AllBot 据此定位消息和会话。\n\n订单状态、工单编号等自定义业务数据放在消息级或段级 `extensions`，例如 `x-acme.order-state`。每项提供 `description`，`value` 可以是任意 JSON 值，内容结构由接入方定义。需要按消息顺序呈现的自定义内容可使用 `custom` 段，填写渠道 `platform`、自定义 `schema` 和 `payload`，以及 `description` 和 `fallbackText`。时间线和 SSE 会保留这些扩展与自定义段。\n\n入站 `text.format` 可以携带接入方的格式名。例如 `format: \"html\"` 会按纯文本接收，正文原样保留，时间线和 SSE 返回 `format: \"plain\"`。需要保留原格式名时，可同时提交段级扩展 `x-acme.source-format`。\n\n回发使用 §4 的 `replyUrl`。队列交付附带 `channelId`、`protocolVersion`、`commandId`、`idempotencyKey` 与存在时的 `threadId`、`replyTo`、`extensions`。对端可用 `commandId` 去重，并在响应 JSON 中用 `messageId` 返回平台消息 ID。省略 `platform` 时用渠道 ID 匹配 `custom.platform`。能力与降级规则见 [AMS v1](../ams-v1-protocol.md#12-降级与转换审计)。\n\n配置型渠道的结构化入站使用字符串 `nativeId`。可用独立的字符串 `eventId` 去重。若外部系统把自己发出的消息回推，可携带回发请求中的 `commandId`，并设置 `direction: \"outbound\"`、`sender.isSelf: true`。AllBot 在同一认证账号和会话内核对命令归属。该回显可确认响应丢失的命令，并补齐平台消息 ID。发送受理返回的 AllBot `messageId` 与对端分配的 `nativeId` 各自独立。\n"},"openim":{"title":"OpenIM 接入说明","filename":"openim.md","text":"# `openim`：OpenIM Server 接入\n\n\u003e 状态：🟢 L3 收口（真实 OpenIM Server v3.8.3 联调通过；未接真实用户 SDK 客户端，不宣称 L4）。证据：[summary](../../output/artifacts/20261124-052147-openim-live/summary.md)。接入方式：OpenIM Server 回调（webhook）入站 + REST `send_msg` 出站。\n\u003e 风险：low（自建服务，不涉及第三方账号风控）；但 OpenIM 是 **AGPL-3.0 / 商业双许可**，只能进程外调用，不能复制其代码。\n\u003e 复用登记：[reuse-registry.md](../reuse-registry.md) §1。\n\n---\n\n## 1. 要创建什么\n\n1. 一个 **OpenIM Server** 实例（官方 Docker Compose 或二进制部署），记下 API 地址，例如 `http://127.0.0.1:10002`。\n2. 一个 AllBot 专用的 OpenIM 用户，例如 `allbot`。\n3. **管理员 token**：平台 API `send_msg` 需要 admin token；普通用户 token 只用于客户端 SDK 登录，实测用 user token 调 `send_msg` 返回 `NoPermission`。\n4. 在 OpenIM Server 的 `config/webhooks.yml` 打开消息回调：\n\n```yaml\nurl: http://\u003callbot-host\u003e:8798/openim\nafterSendSingleMsg:\n  enable: true\n  timeout: 5\nafterSendGroupMsg:\n  enable: true\n  timeout: 5\n```\n\nOpenIM 会 POST 到 `{url}/callbackAfterSendSingleMsgCommand` 和 `{url}/callbackAfterSendGroupMsgCommand`。\n\n5. 如果要把图片/文件发送到 OpenIM，配置对象存储（MinIO / OSS / COS / Kodo）。\n6. 单聊需要对方是好友；群聊需要把 `allbot` 拉进群。\n\n\u003e OpenIM 社区版 webhook 没有签名。建议把 `webhook.path` 设成带随机串的路径（例如 `/openim/9f3c...`），只绑 `127.0.0.1`，或由反向代理注入 `x-allbot-token`。\n\n## 2. AllBot 配置\n\n```json\n{\n  \"openim\": {\n    \"apiUrl\": \"http://127.0.0.1:10002\",\n    \"seqPollMs\": 5000,\n    \"seqInitialLookback\": 20,\n    \"webhook\": {\n      \"host\": \"127.0.0.1\",\n      \"port\": 8798,\n      \"path\": \"/openim\",\n      \"token\": \"\"\n    },\n    \"accounts\": [\n      {\n        \"id\": \"openim-main\",\n        \"userId\": \"allbot\",\n        \"token\": \"\",\n        \"nickname\": \"AllBot\"\n      }\n    ]\n  }\n}\n```\n\n- `token`：OpenIM **管理员 token**（平台 API 必需），请求时放在 `token` 头；`userId` 是消息的 `sendID`，管理员 token 可以代该用户发送。\n- `seqPollMs`：按会话 `seq` 回补漏消息的轮询间隔，`0` 关闭；示例 `5000`。\n- `seqInitialLookback`：首次启动/重启时每个会话回看多少条，`0` 表示从最新 seq 开始；核心按 `serverMsgID` 去重，重复拉取不会重复入库。\n- `webhook.token`：可选；配置后 AllBot 要求 `x-allbot-token` 或 `Authorization: Bearer`。\n- 当前版本按一个 OpenIM 账号设计；多账号会共用同一个 webhook 端口，暂不支持。\n\n## 3. 验证\n\n```bash\nnode packages/cli/index.js doctor --config ./allbot.config.json\nnode packages/cli/index.js serve --config ./allbot.config.json --port 8788\n```\n\n1. 用另一个 OpenIM 用户私聊 `allbot`，消息应出现在 Web 收件箱，`sessionKey=openim:dm:\u003c对方 userId\u003e`。\n2. 在收件箱回复，OpenIM 客户端应收到；CLI 可用：\n\n```bash\nnode packages/cli/index.js send openim openim-main dm \u003c对方 userId\u003e \"OpenIM 测试\"\n```\n\n3. 群聊把 `dm` 换成 `group`，peer 换成群 ID。\n\n## 4. 当前限制\n\n- **webhook 仍可能丢**：after-send 回调是异步的；已实现 `/msg/newest_seq` + `/msg/pull_msg_by_seq` 按会话 seq 回补，但依赖 `seqPollMs` 开启且 `conversationID` 推导与目标 OpenIM 版本一致。\n- **撤回/已读未映射**：`delete` / `read` 能力当前声明为 `false`；这两类回调需要 core 的事件入口，当前先不生成系统消息，避免伪造消息 ID。\n- **媒体只支持 URL**：入站图片/语音/视频/文件按 OpenIM content 的 URL 映射；出站 `url` 可用，`native`/`uploadId`/`data` 返回 `MEDIA_UNRESOLVED`。\n- **一条消息一个内容**：OpenIM 只有一个 `contentType`；AMS 多段消息、卡片、链接、贴纸出站返回 `UNSUPPORTED_SEGMENT`。\n- **引用只支持文本正文**：出站 114 quote 使用 `quoteMessage.serverMsgID`；引用+媒体会返回 `UNSUPPORTED_CAPABILITY`。\n- **无线程**：`threadId` 恒为 `null`。\n- 已完成真实 OpenIM Server L3（入站 webhook、出站 `send_msg`、after-send 回显、seq 回补）；**L4 需要真实用户 SDK/客户端**，本次未覆盖。\n- 本次联调用 admin token 模拟用户发送，OpenIM 将 `msgFrom` 标为 `200`，入站方向为 `system`；真实用户客户端消息应为 `msgFrom=100`、`inbound`，该分支由契约测试覆盖。\n\n## 5. 官方文档\n\n- OpenIM Server：\u003chttps://github.com/openimsdk/open-im-server\u003e\n- OpenIM 文档：\u003chttps://docs.openim.io/\u003e\n- 发送消息 API：\u003chttps://docs.openim.io/platform-api/message/sending-messages/send-msg\u003e\n- Webhook 总览：\u003chttps://docs.openim.io/platform-api/webhooks/overview\u003e\n- 消息内容类型：\u003chttps://docs.openim.io/platform-api/message/message-content-types\u003e\n"},"onebot":{"title":"OneBot 接入说明","filename":"onebot.md","text":"# `onebot`：QQ 真实号 + 协议端创建与配置\n\n\u003e 状态：✅ L4 真机。接入方式：OneBot 11 协议；本机运行 NapCat / Lagrange 等协议端。\n\u003e 风险：**high**（账号控制类，有封号风险，建议用小号）。\n\u003e 详细 L4 记录：[l4-onebot-runbook.md](../l4-onebot-runbook.md)\n\n---\n\n## 1. 要创建什么\n\n1. 一个 **QQ 小号**（不要用主号）。\n2. 一个 OneBot 11 协议端，任选其一，**进程外运行**：\n   - NapCat：\u003chttps://github.com/NapNeko/NapCatQQ\u003e（自定义许可，只做外部进程）\n   - Lagrange.Core：\u003chttps://github.com/LagrangeDev/Lagrange.Core\u003e（无 LICENSE，只做外部进程）\n3. 用 QQ 扫码登录小号。\n4. 在协议端开启两个本地服务：\n   - **HTTP Server**：端口 `3000`，AllBot 用来发消息；\n   - **WebSocket Server**：端口 `3001`，AllBot 用来收事件。\n5. 如有 access token，记下来；没有就留空。\n\n\u003e 本项目**不复制协议端代码**，只通过 OneBot 11 HTTP/WS 协议通信。\n\n## 2. 平台侧在哪里配置\n\n以 NapCat 为例：\n\n| 配置项 | 位置 | 说明 |\n|---|---|---|\n| QQ 登录 | NapCat 启动后的 WebUI / 扫码 | 登录小号 |\n| HTTP Server | NapCat WebUI → 网络配置 | 端口 `3000`，出站发消息 |\n| WebSocket Server | NapCat WebUI → 网络配置 | 端口 `3001`，入站收事件 |\n| access token | 同上 | 可选；与 AllBot 配置一致 |\n\n验证协议端：\n\n```bash\ncurl -s \"http://127.0.0.1:3000/get_login_info\"\n# 配了 token 时：\ncurl -s -H \"Authorization: Bearer \u003ctoken\u003e\" \"http://127.0.0.1:3000/get_login_info\"\n```\n\n返回 `user_id` / `nickname` 即正常。\n\n## 3. AllBot 配置\n\n```json\n{\n  \"onebot\": {\n    \"accounts\": [\n      {\n        \"id\": \"qq-main\",\n        \"wsUrl\": \"ws://127.0.0.1:3001\",\n        \"httpUrl\": \"http://127.0.0.1:3000\",\n        \"accessToken\": \"\"\n      }\n    ]\n  }\n}\n```\n\n- 端口不同就改 `wsUrl` / `httpUrl`。\n- 协议端配了 token 就把同一个值填进 `accessToken`。\n- 不需要公网回调；本机能访问协议端即可。\n- Web 页面「重新登录」时 HTTP / WebSocket 地址和 Token 都可以留空，沿用当前配置；首次绑定也可以全部留空，自动使用 `http://127.0.0.1:3000`、`ws://127.0.0.1:3001`。\n\n可选：在 `onebot` 段增加顶层 `launch`，页面就能一键启动协议端并显示二维码，不必先开命令行（账号级 `launch` 会覆盖顶层）：\n\n```json\n\"onebot\": {\n  \"launch\": {\n    \"command\": \"cmd.exe\",\n    \"args\": [\"/c\", \"C:\\\\path\\\\to\\\\NapCatShell\\\\launcher.bat\"],\n    \"cwd\": \"C:\\\\path\\\\to\\\\NapCatShell\",\n    \"elevate\": true,\n    \"logFile\": \"temp/napcat/napcat.log\"\n  }\n}\n```\n\n\u003e 推荐直接调用 NapCat 官方的 `launcher.bat`：它会自己设置 `NAPCAT_*`、从注册表找到 QQ 并启动。`launch.elevate` 会先以管理员身份运行它（UAC）。\n\n- 有顶层 `launch` 时，点「绑定第一个账号」会先尝试启动 NapCat，再读取 `\u003ccwd\u003e/cache/qrcode.png` 显示二维码；扫码成功后自动写回账号，不需要手填 HTTP/WS 地址。\n- 页面「渠道账号」里 OneBot 账号离线时显示「启动协议端」；启动后会自动重测状态。\n- Windows 上 NapCat 注入 QQ 需要管理员权限：`elevate: true` 会触发 UAC，点「是」后协议端在管理员权限下启动；不加会表现为 QQ 进程立即退出。\n- 提权启动默认加 `-WindowStyle Hidden`，不会再弹出黑色控制台；排查启动问题时可在 `launch` 里加 `\"showWindow\": true` 让它显示。\n- 协议端和 QQ 进程必须保持运行才能收发；QQ 主窗口不是 Web 控制台，可以最小化到托盘。Windows 上没有官方的 NapCat 无窗口模式，完全隐藏 QQ 窗口需要额外的 Win32 操作，当前不默认做。\n- AllBot 只执行本机命令，不内嵌 NapCat；首次登录/扫码仍由协议端完成。\n- 非提权模式下 NapCat 进程退出原因看 `logFile`。\n\n### 3.1 一键准备运行时（Windows）\n\n```bash\nnpm run setup:onebot\n# 等价于\nnode scripts/prepare-onebot-runtime.mjs\n```\n\n脚本会：\n\n1. 从注册表/常见目录找到本机 QQ，读取 `versions/\u003c版本\u003e/resources/app/package.json` 的真实版本；\n2. 下载固定版本 NapCat `v4.18.42` 到仓库外目录（默认 `%LOCALAPPDATA%\\AllBot\\runtime\\napcat-v4.18.42`），并用固定 SHA256 校验；\n3. 解压后把 `launch` 写入 `allbot.config.json`，自动带上 `elevate: true`（Windows 需要管理员权限注入 QQ）。\n\n**已验证组合**：QQ `9.9.33-52230` + NapCat `v4.18.42`（SHA256 `02e5ff0f79916c1e04c81c1b4590056406fb4293f1f1300c955e71fd08b2829d`）。QQ 会自动更新，所以脚本不写死 QQ 版本，只检测并提示；NapCat 版本固定以保证可复现。\n\n常用选项：\n\n```bash\nnode scripts/prepare-onebot-runtime.mjs --dry-run                 # 只检测并打印配置\nnode scripts/prepare-onebot-runtime.mjs --qq \"E:\\qq\\QQ.exe\" --uin 123456\nnode scripts/prepare-onebot-runtime.mjs --archive D:\\NapCat.Shell.zip   # 离线安装包\nnode scripts/prepare-onebot-runtime.mjs --force                   # 重新解压\n```\n\nQQ 必须使用腾讯官方安装包（\u003chttps://im.qq.com/pcqq/index.shtml\u003e），脚本不会代下载或分发 QQ；NapCat 也只下载到仓库外，不提交 git。\n\n### 3.2 入站模式（HTTP POST / 反向 WebSocket）\n\n默认 `inbound.mode` 为 `ws`：AllBot 作为客户端连协议端的 WebSocket Server。也可以让协议端主动推给 AllBot：\n\n| `inbound.mode` | AllBot 行为 | 协议端配置 |\n|---|---|---|\n| `ws`（默认） | 连 `wsUrl` | 开启 WebSocket Server |\n| `http` | 监听 HTTP POST | 事件推送到 `http://\u003chost\u003e:\u003cport\u003e\u003cpath\u003e` |\n| `ws-server` | 监听 WebSocket Server | 反向 WS 连 `ws://\u003chost\u003e:\u003cport\u003e\u003cpath\u003e` |\n\n```json\n\"inbound\": {\n  \"mode\": \"http\",\n  \"host\": \"127.0.0.1\",\n  \"port\": 8796,\n  \"path\": \"/onebot\",\n  \"token\": \"\"\n}\n```\n\n- `token` 留空时沿用账号 `accessToken`；支持 `Authorization: Bearer \u003ctoken\u003e` 或 `?access_token=\u003ctoken\u003e`。\n- 反向 WS 推荐只绑 `127.0.0.1`，不要把无鉴权端口暴露公网。\n- HTTP POST 成功返回 `204`；token 错误 `401`；非 JSON `400`。\n- `message` 支持段数组和 CQ 码字符串；CQ 解析规则见 §5。\n\n### 3.3 OneBot 12 兼容模式\n\n账号加 `\"version\": 12` 后切换到 OneBot 12：事件用 `type/detail_type`，动作是 `{action,params,echo}` 信封，出站 `send_message`，状态探测 `get_self_info`。\n\n- OneBot 12 媒体是 `file_id`，出站只支持 AMS `native` 媒体；`url`/`data`/`uploadId` 会返回 `UNSUPPORTED_SEGMENT`。\n- `custom`、`card`、`link`、`sticker` 出站不支持；入站未知段转 `unsupported`。\n- OneBot 12 目前只有假平台契约测试，未做真机验证。\n\n## 4. 启动与验证\n\n也可以直接在 Web「渠道账号」点「启动协议端」（需要上面的 `launch` 配置）；命令行方式：\n\n```bash\nnode packages/cli/index.js doctor --config ./allbot.config.json\nnode packages/cli/index.js listen --jsonl --config ./allbot.config.json\n```\n\n用另一个 QQ 号：\n\n1. 私聊机器人小号 → stdout 出现 `\"sessionKey\":\"onebot:dm:\u003cQQ号\u003e\"`。\n2. 或在群里 @ 小号 → `\"sessionKey\":\"onebot:group:\u003c群号\u003e\"`。\n3. 回复：\n\n```bash\nnode packages/cli/index.js send onebot qq-main dm \u003c对方QQ号\u003e \"L4 测试回复\"\n# 群聊把 dm 换成 group，peer 换成群号\n```\n\n## 5. 限制与坑\n\n- 账号控制类接入，封号风险高；只建议小号。\n- `message_sent` 会收到自己发的消息；实现按 outbound 入库，私聊会话取 `target_id`（对方）、群聊取 `group_id`；`self_id` 与发送者相同也会标 outbound，不要让它们触发自动回复。\n- `message` 既可以是段数组，也可以是 CQ 码字符串；CQ 字符串会解析成同一套 AMS 段，`\u0026#91;`/`\u0026#93;`/`\u0026#44;`/`\u0026amp;` 会还原，未闭合的 CQ 码按普通文本保留。\n- OneBot 11 标准段没有 `file`；群文件上传是 notice 事件，发送文件需协议端扩展。\n- `message_id` 是 int32，不保证全局唯一；去重键包含渠道/账号/会话。\n- NapCat 旧版必须用完整 `NAPCAT_*` 环境变量启动；直接调 `NapCatWinBootMain.exe` 会让 QQ 报“文件已损坏”。\n- 认证 token、登录态、真实配置不进文档/日志。\n\n## 6. 官方/上游文档\n\n- OneBot 11 规范：\u003chttps://github.com/botuniverse/onebot-11\u003e\n- NapCat：\u003chttps://github.com/NapNeko/NapCatQQ\u003e\n- Lagrange.Core：\u003chttps://github.com/LagrangeDev/Lagrange.Core\u003e\n\n## 7. 复用评估\n\n候选 OneBot 11 Node SDK：[NapLink](https://github.com/naplink/naplink)（MIT）、[node-napcat-ts](https://github.com/huankong-team/node-napcat-ts)（MIT，0.4.25）、[napcat-sdk](https://www.npmjs.com/package/napcat-sdk)（MIT，0.16.2）。它们偏 NapCat 扩展且会引入运行时依赖；当前客户端已 L4 且保持零依赖，**保留自研，候选 SDK 仅作协议对照**。详见 [reuse-registry.md](../reuse-registry.md) §3。\n"}},"version":"1.0","registeredChannel":{"id":"x-acme-orders","way":"webhook","accountId":"shop"},"unknownChannel":{"ok":false,"error":"未知渠道：x-unregistered"},"unknownSegment":{"type":"unsupported","nativeType":"future-order-widget","summary":"[暂不支持的消息段]","extensions":{"x-acme.order-id":{"description":"订单系统为当前会话提供的订单编号","value":"ACME-42","visibility":"public","fallbackText":"订单编号 ACME-42"}}},"openimConfig":{"openim":{"apiUrl":"http://127.0.0.1:10002","seqPollMs":5000,"seqInitialLookback":20,"webhook":{"host":"127.0.0.1","port":8798,"path":"/openim","token":""},"accounts":[{"id":"openim-main","userId":"allbot","token":"","nickname":"AllBot"}]}},"onebotConfig":{"onebot":{"launch":{"command":"cmd.exe","args":["/c","C:\\path\\to\\NapCatShell\\launcher.bat"],"cwd":"C:\\path\\to\\NapCatShell","elevate":true,"logFile":"temp/napcat/napcat.log"},"accounts":[{"id":"qq-main","version":11,"wsUrl":"ws://127.0.0.1:3001","httpUrl":"http://127.0.0.1:3000","accessToken":"","inbound":{"mode":"ws"}}]}},"messageGroups":[{"id":"message","title":"Message · 统一消息对象","intro":"入站消息、出站落库消息和系统事件都使用同一形状。顶层字段承载身份、会话、发送者与正文段；回复/引用是消息级 replyTo，不放进 segments。","fields":[{"name":"protocolVersion","shape":"string","required":true,"note":"固定 \"1.0\"；版本策略见协议正文 §19。"},{"name":"messageId","shape":"id","required":true,"note":"AllBot 内部消息 ID，重投保持不变。"},{"name":"nativeId","shape":"string","required":true,"note":"平台消息 ID；仅带 commandId 的本地出站消息可为 null。"},{"name":"commandId","shape":"id","required":false,"note":"本地发送意图 ID；待发送和发送完成后沿用同一个命令关联。"},{"name":"direction","shape":"inbound · outbound · system · unknown","required":true,"note":"消息方向；出站或 sender.isSelf=true 的消息不触发自动回复。"},{"name":"connectionId","shape":"id","required":true,"note":"账号连接 ID。"},{"name":"conversation.kind","shape":"dm · group","required":true,"note":"单聊或群聊；频道/子频道用 group + threadId 表达。"},{"name":"conversation.nativeId","shape":"id","required":true,"note":"平台会话 ID。"},{"name":"conversation.threadId","shape":"string · null","required":true,"note":"无则 null。"},{"name":"sender.senderId","shape":"id","required":true,"note":"AllBot 侧稳定 ID；无平台 ID 时由 (connectionId, nativeId) 派生。"},{"name":"sender.nativeId","shape":"string · null","required":false,"note":"平台发送者 ID；system 消息可为 null。"},{"name":"sender.isSelf","shape":"boolean","required":true,"note":"是否当前账号自己发出；能判定就必须显式给。"},{"name":"segments","shape":"array","required":true,"note":"非空数组；未知段转 unsupported。"},{"name":"text","shape":"string","required":true,"note":"由 segments 确定性生成，可为空串。"},{"name":"replyTo","shape":"replyTo · null","required":false,"note":"消息上的回复/引用字段值，见下方「Message.replyTo · 回复与引用字段」；不放进 segments 数组，也不是独立消息。"},{"name":"occurredAt","shape":"timestamp","required":false,"note":"平台声称时间；不可信时省略。"},{"name":"receivedAt","shape":"timestamp","required":true,"note":"AllBot 接收时间。"},{"name":"editedAt","shape":"timestamp · null","required":false,"note":"平台消息编辑时间。"},{"name":"extensions","shape":"object","required":false,"note":"自描述扩展，见协议正文 §9。"},{"name":"rawRef","shape":"id","required":false,"note":"审计引用；原文不进公共对象。"},{"name":"delivery.status","shape":"commandStatus","required":false,"note":"本地出站的队列状态快照；submitted 表示平台接受。"}],"example":{"protocolVersion":"1.0","messageId":"msg_01J...","nativeId":"99881","direction":"inbound","connectionId":"conn_01J...","conversation":{"conversationId":"conv_01J...","kind":"dm","nativeId":"123456789","threadId":null,"title":"张三"},"sender":{"senderId":"contact_01J...","nativeId":"123456789","name":"张三","isSelf":false,"type":"user"},"segments":[{"type":"text","text":"你好"}],"text":"你好","replyTo":null,"occurredAt":"2026-11-13T10:00:00.000Z","receivedAt":"2026-11-13T10:00:00.120Z","editedAt":null,"extensions":{},"rawRef":null}},{"id":"reply","title":"Message.replyTo · 回复与引用字段","intro":"replyTo 是消息级对象，不是 segments 里的一种段。能拿到平台消息 ID 时用它；平台只给引用内容、不给 ID 时用 \u003cprovider\u003e.quote.v1 custom 段，不伪造 replyTo。","fields":[{"name":"messageId","shape":"id","required":true,"note":"同一会话内被引用消息的内部 messageId；出站请求以它定位引用目标。"},{"name":"nativeMessageId","shape":"string","required":false,"note":"平台原生消息 ID；出站发送以它为准。入站可把平台 ID 暂填 messageId，但必须同时给出 nativeMessageId。"},{"name":"mode","shape":"quote · thread · passive","required":true,"note":"引用某条消息、线程回复或平台被动回复窗口。"},{"name":"fallbackText","shape":"string","required":false,"note":"目标不支持该 mode 时，按 fallbackPolicy 降级为文本前缀。"},{"name":"expiresAt","shape":"timestamp","required":false,"note":"passive 窗口过期时间，必须由 provider 给出；过期返回 REPLY_CONTEXT_EXPIRED。"}],"modes":[{"mode":"quote","meaning":"引用某条消息","example":"OneBot reply 段、飞书 parent_id"},{"mode":"thread","meaning":"线程回复","example":"飞书 root_id、Matrix relation"},{"mode":"passive","meaning":"被动回复窗口内回复","example":"QQ msg_id、公众号 5 秒被动回复"}],"hint":"出站前必须查目标 capabilities.reply：声明支持该 mode 才原样发送；否则按 fallbackPolicy 的 reject / text / drop 处理，provider 不得静默丢弃 replyTo。","examples":[{"label":"replyTo 对象（协议 §8.1）","value":{"replyTo":{"messageId":"msg_01H...","nativeMessageId":"99880","mode":"quote","fallbackText":"\u003e 上一张订单截图"}}},{"label":"平台无消息 ID 时的 custom 引用段","value":{"type":"custom","platform":"wecom","schema":"wecom.quote.v1","description":"引用消息：被引用消息的发送者与原文，用于在目标平台生成引用块","payload":{"senderName":"张三","text":"之前那张订单截图"},"fallbackText":"「引用 张三」之前那张订单截图"}}]},{"id":"outgoing","title":"Outgoing · 出站命令","intro":"页面和机器人提交的是出站命令；core 先做能力检查，再按 fallbackPolicy 决定原样发送、转文本或拒绝。","fields":[{"name":"protocolVersion","shape":"string","required":true,"note":"固定 \"1.0\"。"},{"name":"idempotencyKey","shape":"string","required":true,"note":"调用方生成；同一调用方内唯一，建议 24 小时内不重复。"},{"name":"target.connectionId","shape":"id","required":true,"note":"必须属于当前认证主体。"},{"name":"target.conversationId","shape":"id","required":true,"note":"必须属于该 connection。"},{"name":"segments","shape":"array","required":true,"note":"非空；只允许出站段类型。"},{"name":"replyTo","shape":"replyTo","required":false,"note":"回复/引用目标，格式同上方 replyTo。"},{"name":"fallbackPolicy","shape":"reject · text · drop","required":true,"note":"目标不支持时拒绝、把 fallbackText 转成文本前缀，或省略并记录 transformation。"},{"name":"expiresAt","shape":"timestamp","required":false,"note":"过期后不得再调用平台。"},{"name":"extensions","shape":"object","required":false,"note":"消息级自描述扩展；引用与回复不自动复制入站扩展。"}],"example":{"protocolVersion":"1.0","idempotencyKey":"web:user_01J:6f2c...","target":{"connectionId":"conn_01J...","conversationId":"conv_01J..."},"segments":[{"type":"text","text":"收到"}],"replyTo":{"messageId":"msg_01J...","mode":"quote"},"fallbackPolicy":"reject","expiresAt":"2026-11-13T10:05:00.000Z"}}]}
+</script>
+<script id="message-example-data" type="application/json">
+{
+  "protocolVersion": "1.0",
+  "messageId": "msg_01JCOMPLEXMESSAGE0000000001",
+  "nativeId": "99881",
+  "direction": "inbound",
+  "connectionId": "conn_01J0A1B2C3D4E5F6G7H8J9K0M",
+  "conversation": {
+    "conversationId": "conv_01J0A1B2C3D4E5F6G7H8J9K0M",
+    "kind": "group",
+    "nativeId": "7654321",
+    "threadId": null,
+    "title": "项目群"
+  },
+  "sender": {
+    "senderId": "contact_01J0R1C2H3M4E5D6I7A8G9E0S",
+    "nativeId": "22334455",
+    "name": "李四",
+    "isSelf": false,
+    "type": "user"
+  },
+  "segments": [
+    { "type": "mention", "userId": "user_01J0M3N5T6I7O8N9S0E1G2M3N", "name": "王五" },
+    { "type": "text", "text": " 麻烦确认下这个订单，附件和截图都在下面。" },
+    {
+      "type": "image",
+      "media": {
+        "kind": "url",
+        "url": "https://example.com/order.png",
+        "mime": "image/png",
+        "size": 183442,
+        "width": 720,
+        "height": 1280
+      },
+      "alt": "订单截图"
+    },
+    {
+      "type": "file",
+      "media": {
+        "kind": "url",
+        "url": "https://example.com/invoice.pdf",
+        "mime": "application/pdf",
+        "size": 524288,
+        "filename": "invoice.pdf"
+      },
+      "filename": "invoice.pdf"
+    },
+    { "type": "sticker", "kind": "sticker", "id": "sticker_123", "alt": "赞" },
+    {
+      "type": "card",
+      "title": "订单通知",
+      "subtitle": "订单 #123",
+      "theme": "default",
+      "blocks": [
+        { "type": "text", "text": "您的订单已发货", "format": "plain" },
+        { "type": "fields", "fields": [{ "label": "运单号", "value": "SF123" }] },
+        { "type": "link", "url": "https://example.com/order/123", "title": "查看订单" }
+      ],
+      "actions": [{ "id": "ack", "label": "知道了", "style": "primary", "value": "ack:123" }],
+      "fallbackText": "您的订单已发货，运单号 SF123。查看：https://example.com/order/123"
+    },
+    {
+      "type": "custom",
+      "platform": "douyin",
+      "schema": "douyin.productCard.v1",
+      "description": "抖音商品卡片：商品 ID、标题、价格、封面图、跳转链接",
+      "payload": {
+        "productId": "3600123456",
+        "title": "夏季连衣裙",
+        "price": "99.00",
+        "cover": "https://example.com/cover.jpg",
+        "jumpUrl": "https://haohuo.jinritemai.com/item/3600123456"
+      },
+      "fallbackText": "商品：夏季连衣裙 ￥99 https://haohuo.jinritemai.com/item/3600123456",
+      "visibility": "public"
+    }
+  ],
+  "text": "@王五 麻烦确认下这个订单，附件和截图都在下面。[图片][文件: invoice.pdf]赞您的订单已发货，运单号 SF123。查看：https://example.com/order/123商品：夏季连衣裙 ￥99 https://haohuo.jinritemai.com/item/3600123456",
+  "replyTo": {
+    "messageId": "msg_01J0R1C2H3M4E5D6I7A8G9E0T",
+    "nativeMessageId": "99880",
+    "mode": "quote",
+    "fallbackText": "> 张三：上一张订单截图"
+  },
+  "occurredAt": "2026-11-13T10:01:00.000Z",
+  "receivedAt": "2026-11-13T10:01:00.150Z",
+  "editedAt": null,
+  "extensions": {
+    "douyin.order": {
+      "description": "抖音订单卡片附带的订单编号，用于业务侧对账",
+      "schema": "douyin.order.v1",
+      "value": { "orderId": "A20261113001" },
+      "fallbackText": "订单号 A20261113001"
+    }
+  },
+  "rawRef": null
+}
+</script>
+<script>
+  'use strict';
+
+  const byId = (id) => document.getElementById(id);
+  const data = JSON.parse(byId('ams-data').textContent);
+  const json = (value) => JSON.stringify(value, null, 2);
+
+  // 把 JSON 文本切成带 class 的 span，不拼接 innerHTML。
+  const JSON_TOKEN = /("(?:[^"\\]|\\.)*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b|([{}\[\],:])/g;
+  function highlightJson(text) {
+    const fragment = document.createDocumentFragment();
+    let position = 0;
+    for (const token of text.matchAll(JSON_TOKEN)) {
+      if (token.index > position) fragment.append(text.slice(position, token.index));
+      const [, string, colon, number, literal] = token;
+      if (string) {
+        const value = document.createElement('span');
+        value.className = colon ? 'jkey' : 'jstr';
+        value.textContent = string;
+        fragment.append(value);
+        if (colon) {
+          const separator = document.createElement('span');
+          separator.className = 'jpunc';
+          separator.textContent = colon;
+          fragment.append(separator);
+        }
+      } else {
+        const value = document.createElement('span');
+        value.className = number ? 'jnum' : literal ? 'jlit' : 'jpunc';
+        value.textContent = token[0];
+        fragment.append(value);
+      }
+      position = token.index + token[0].length;
+    }
+    if (position < text.length) fragment.append(text.slice(position));
+    return fragment;
+  }
+
+  const setJson = (target, value) => target.replaceChildren(highlightJson(typeof value === 'string' ? value : json(value)));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const narrow = matchMedia('(max-width: 760px)');
+  const state = { page: 'architecture', view: 'in', node: 'message', demo: 'registered', playing: false };
+
+  const detail = {
+    source: ['来源渠道', '平台产生原始消息。外部渠道通过配置的账号凭据接入，已绑定账号决定入站来源。', '平台原始事件'],
+    inAdapter: ['入站适配器', '读取平台消息 ID 和会话，把平台报文翻译为有序消息段，额外业务信息放在 extensions。', '统一入站草稿'],
+    message: ['Core 归一化', '生成内部消息 ID，按连接和会话去重，把合法的自描述扩展随消息保存。', 'Message 和持久化事件'],
+    events: ['收件箱与事件', '收件箱从时间线读取统一消息，SSE 在 message.created 事件里携带相同结构。', '时间线和 EventEnvelope'],
+    command: ['发送命令', '调用方指定目标、消息段和降级策略，显式提交需要发送的扩展。', 'Outgoing 命令'],
+    queue: ['Outbox 队列', '预检通过后保存原始发送命令。后台 Worker 从队列领取任务。', '待派发的出站任务'],
+    capability: ['检查目标能力', '派发前复核目标支持的段类型、custom Schema 和扩展键。按策略原样交付、降级或拒绝。', '可交付内容或错误'],
+    target: ['出站适配器', '将通过检查的内容转换为目标平台的请求。通用 HTTP 渠道发送到账号的 replyUrl。', '发送结果和平台消息 ID'],
+  };
+  const nodes = Array.from(document.querySelectorAll('[data-node]'), (element) => ({
+    element, id: element.dataset.node, lane: element.dataset.lane,
+    x: Number(element.style.getPropertyValue('--x')),
+    mobileY: Number(element.style.getPropertyValue('--mobile-y')),
+  }));
+
+  // WebGL 绘制当前一条路径。移动端使用纵向坐标，节点文字由 HTML 保持可访问。
+  function createRenderer(canvas) {
+    const gl = canvas.getContext('webgl', { alpha: false, antialias: true });
+    if (!gl) return null;
+    const program = gl.createProgram();
+    const sources = [
+      [gl.VERTEX_SHADER, 'attribute vec2 point;attribute vec3 color;uniform vec2 bounds;varying mediump vec3 shade;void main(){shade=color;gl_Position=vec4(point/bounds*vec2(2.0,-2.0)+vec2(-1.0,1.0),0.0,1.0);}'],
+      [gl.FRAGMENT_SHADER, 'precision mediump float;varying mediump vec3 shade;void main(){gl_FragColor=vec4(shade,1.0);}'],
+    ];
+    for (const [type, source] of sources) {
+      const shader = gl.createShader(type);
+      gl.shaderSource(shader, source);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+      gl.attachShader(program, shader);
+      gl.deleteShader(shader);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    for (const [name, size, offset] of [['point', 2, 0], ['color', 3, 8]]) {
+      const location = gl.getAttribLocation(program, name);
+      gl.enableVertexAttribArray(location);
+      gl.vertexAttribPointer(location, size, gl.FLOAT, false, 20, offset);
+    }
+    const bounds = gl.getUniformLocation(program, 'bounds');
+    const colors = {
+      paper: [1, .996, .976], border: [.70, .77, .71],
+      green: [.20, .39, .30], selected: [.96, .92, .86], rust: [.60, .27, .17],
+    };
+    return (time) => {
+      const vertical = narrow.matches;
+      const ratio = Math.min(devicePixelRatio, 2);
+      const width = Math.round(canvas.clientWidth * ratio);
+      const height = Math.round(canvas.clientHeight * ratio);
+      if (!width || !height) return;
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      gl.viewport(0, 0, width, height);
+      gl.uniform2f(bounds, vertical ? 360 : 820, vertical ? 420 : 176);
+      gl.clearColor(...colors.paper, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+
+      const vertices = [];
+      const triangle = (a, b, c, fill) => vertices.push(...a, ...fill, ...b, ...fill, ...c, ...fill);
+      const rect = (x, y, w, h, fill) => {
+        triangle([x, y], [x+w, y], [x+w, y+h], fill);
+        triangle([x, y], [x+w, y+h], [x, y+h], fill);
+      };
+      const row = nodes.filter((node) => node.lane === state.view);
+      function arrow(start, end, fixed, async) {
+        const stem = (along, length) => vertical
+          ? rect(fixed-1, along, 2, length, colors.green)
+          : rect(along, fixed-1, length, 2, colors.green);
+        if (async) {
+          for (let along = start; along < end-7; along += 7) stem(along, Math.min(4, end-7-along));
+        } else stem(start, end-7-start);
+        if (vertical) triangle([fixed-4,end-7], [fixed,end], [fixed+4,end-7], colors.green);
+        else triangle([end-7,fixed-4], [end,fixed], [end-7,fixed+4], colors.green);
+        if (state.playing) {
+          const progress = (time / 1150) % 1;
+          const along = start + 3 + (end-start-12)*progress;
+          const x = vertical ? fixed : along;
+          const y = vertical ? along : fixed;
+          triangle([x-3,y],[x,y-3],[x+3,y],colors.rust);
+          triangle([x-3,y],[x+3,y],[x,y+3],colors.rust);
+        }
+      }
+      for (const [index, node] of row.entries()) {
+        if (index === row.length-1) break;
+        const next = row[index+1];
+        const from = vertical ? node.mobileY+74 : node.x+166;
+        const to = vertical ? next.mobileY : next.x;
+        arrow(from, to, vertical ? 180 : 88, state.view === 'out' && index === 1);
+      }
+      for (const node of row) {
+        const selected = node.id === state.node;
+        const [x, y, w, h] = vertical ? [24,node.mobileY,312,74] : [node.x,40,166,96];
+        rect(x, y, w, h, selected ? colors.rust : colors.border);
+        rect(x+1, y+1, w-2, h-2, selected ? colors.selected : colors.paper);
+      }
+      const buffer = new Float32Array(vertices);
+      gl.bufferData(gl.ARRAY_BUFFER, buffer, gl.STREAM_DRAW);
+      gl.drawArrays(gl.TRIANGLES, 0, buffer.length / 5);
+    };
+  }
+
+  const canvas = byId('gl-canvas');
+  const play = byId('play');
+  let renderWebGL;
+  let frame;
+
+  function draw(now = performance.now()) {
+    if (state.page === 'architecture') renderWebGL?.(now);
+  }
+
+  function setMotion() {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    play.disabled = !renderWebGL || reduced.matches;
+    play.setAttribute('aria-pressed', String(state.playing && !play.disabled));
+    play.textContent = state.playing ? '暂停流向' : '播放流向';
+    draw();
+    if (state.playing && !play.disabled && !document.hidden && state.page === 'architecture') {
+      const tick = (now) => {
+        draw(now);
+        frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    }
+  }
+
+  function useFallback() {
+    renderWebGL = null;
+    state.playing = false;
+    byId('map').dataset.renderer = 'fallback';
+    byId('renderer-status').hidden = false;
+    byId('renderer-status').textContent = 'WebGL 不可用，显示静态路径。';
+    setMotion();
+  }
+
+  try {
+    renderWebGL = createRenderer(canvas);
+    if (renderWebGL) {
+      byId('map').dataset.renderer = 'webgl';
+      new ResizeObserver(() => draw()).observe(canvas);
+    } else useFallback();
+  } catch {
+    useFallback();
+  }
+  canvas.addEventListener('webglcontextlost', useFallback);
+  play.addEventListener('click', () => { state.playing = !state.playing; setMotion(); });
+  narrow.addEventListener('change', () => draw());
+  reduced.addEventListener('change', () => { if (reduced.matches) state.playing = false; setMotion(); });
+  document.addEventListener('visibilitychange', setMotion);
+
+  function setPressed(container, attribute, selected) {
+    for (const button of container.querySelectorAll('[data-' + attribute + ']')) {
+      button.setAttribute('aria-pressed', String(button.dataset[attribute] === selected));
+    }
+  }
+
+  const tabs = [...document.querySelectorAll('#protocol-tabs [role=tab]')];
+  function showPage(id, remember = false) {
+    if (!tabs.some((tab) => tab.dataset.page === id)) id = 'architecture';
+    if (state.page !== id) state.playing = false;
+    state.page = id;
+    for (const tab of tabs) {
+      const active = tab.dataset.page === id;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      byId(tab.dataset.page).hidden = !active;
+    }
+    if (remember && location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+    setMotion();
+  }
+
+  for (const tab of tabs) tab.addEventListener('click', () => showPage(tab.dataset.page, true));
+  byId('protocol-tabs').addEventListener('keydown', (event) => {
+    const current = tabs.indexOf(event.target);
+    const targets = {
+      ArrowLeft: (current + tabs.length - 1) % tabs.length,
+      ArrowRight: (current + 1) % tabs.length,
+      Home: 0, End: tabs.length - 1,
+    };
+    if (current < 0 || !(event.key in targets)) return;
+    event.preventDefault();
+    const tab = tabs[targets[event.key]];
+    tab.focus();
+    showPage(tab.dataset.page, true);
+  });
+  window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
+
+  const nodeTones = {
+    source: 'var(--rust)', inAdapter: 'var(--rust)', target: 'var(--rust)',
+    message: 'var(--green)', events: 'var(--green)',
+    command: '#40557d', capability: '#40557d', queue: '#8a6326',
+  };
+
+  function selectNode(id) {
+    state.node = id;
+    for (const node of nodes) node.element.setAttribute('aria-pressed', String(node.id === id));
+    const [title, description, output] = detail[id];
+    byId('detail-title').style.color = nodeTones[id] ?? '';
+    byId('detail-title').textContent = title;
+    byId('detail-copy').textContent = description;
+    byId('detail-out').textContent = '输出 · ' + output;
+    draw();
+  }
+
+  for (const node of nodes) node.element.addEventListener('click', () => selectNode(node.id));
+  byId('flow-choices').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-view]');
+    if (!button) return;
+    state.view = button.dataset.view;
+    setPressed(byId('flow-choices'), 'view', state.view);
+    for (const node of nodes) node.element.hidden = node.lane !== state.view;
+    selectNode(state.view === 'in' ? 'message' : 'capability');
+  });
+
+  byId('segment-title').textContent = data.segmentTypes.length + ' 类消息段';
+  byId('outbound-type-count').textContent = data.outboundTypeCount;
+
+  // 字段说明与示例对照 docs/ams-v1/schema.json；协议改动时同步这里。
+  const mediaRefFields = [
+    { name: 'kind', shape: 'url · native · uploadId · data', required: true, note: '媒体来源类型，四选一；每种取值只允许对应的来源字段。' },
+    { name: 'url', shape: 'uri', required: false, note: 'kind=url 时的下载地址，只允许 http(s)，禁止 file:// 与本地路径。' },
+    { name: 'native', shape: 'object', required: false, note: 'kind=native 时的平台引用：platform、connectionId、id，可带 expiresAt。' },
+    { name: 'uploadId', shape: 'id', required: false, note: 'kind=uploadId 时指向已上传媒体的记录。' },
+    { name: 'data', shape: 'base64', required: false, note: 'kind=data 时内联的内容，解码后不超过 256 KiB。' },
+    { name: 'mime', shape: 'string', required: false, note: 'MIME 类型；出站必填，形如 image/png。' },
+    { name: 'size', shape: 'integer', required: false, note: '字节数，用于发送前的大小预检。' },
+    { name: 'width', shape: 'integer', required: false, note: '像素宽；图片与视频出站必填。' },
+    { name: 'height', shape: 'integer', required: false, note: '像素高；图片与视频出站必填。' },
+    { name: 'durationMs', shape: 'integer', required: false, note: '音视频时长（毫秒）。' },
+    { name: 'sha256', shape: 'string', required: false, note: '内容哈希，用于完整性核对与去重。' },
+    { name: 'filename', shape: 'string', required: false, note: '原始文件名，文件段可以直接复用。' },
+    { name: 'expiresAt', shape: 'timestamp', required: false, note: '媒体地址或平台引用的过期时间。' },
+    { name: 'thumbnail', shape: 'MediaRef', required: false, note: '缩略图，本身也是一个 MediaRef。' },
+  ];
+
+  const sampleHash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+
+  // url 来源的完整 MediaRef；native / uploadId / data 只替换 kind 与来源字段。
+  const mediaExample = {
+    kind: 'url',
+    url: 'https://cdn.example.com/orders/123.png',
+    mime: 'image/png',
+    size: 182734,
+    width: 1280,
+    height: 720,
+    durationMs: 0,
+    sha256: sampleHash,
+    filename: 'order-123.png',
+    expiresAt: '2026-12-01T00:00:00.000Z',
+    thumbnail: {
+      kind: 'url',
+      url: 'https://cdn.example.com/orders/123-thumb.png',
+      mime: 'image/png',
+      width: 320,
+      height: 180,
+    },
+  };
+
+  const segmentDocs = {
+    text: {
+      fields: [
+        { name: 'text', shape: 'string', required: true, note: '正文内容本身；plain 时原样保存，不做 Markdown 解析。' },
+        { name: 'format', shape: 'plain · markdown', required: false, note: '默认 plain；markdown 只承诺各平台共同支持的子集，不保证布局还原。' },
+      ],
+      example: {
+        type: 'text',
+        id: 'seg_01J9ZK3M',
+        text: '订单已发货，运单号 SF123。',
+        format: 'markdown',
+      },
+    },
+    mention: {
+      hint: 'userId / nativeId / name 至少填一个，Schema 用 anyOf 约束。',
+      fields: [
+        { name: 'userId', shape: 'id', required: false, note: '统一用户 ID，跨渠道转发时优先使用。' },
+        { name: 'nativeId', shape: 'string', required: false, note: '平台原始用户 ID，例如 openid、uid。' },
+        { name: 'name', shape: 'string', required: false, note: '展示名，只在降级为纯文本时使用。' },
+      ],
+      example: {
+        type: 'mention',
+        id: 'seg_01J9ZK3N',
+        userId: 'u_7f3a',
+        nativeId: 'wx_openid_9c1d',
+        name: '张三',
+      },
+    },
+    mention_all: {
+      hint: '没有额外字段，只表示 @所有人。',
+      fields: [],
+      example: { type: 'mention_all', id: 'seg_01J9ZK3O' },
+    },
+    image: {
+      media: true,
+      fields: [
+        { name: 'media', shape: 'MediaRef', required: true, note: '图片引用；出站必须带 mime、width、height。' },
+        { name: 'alt', shape: 'string', required: false, note: '替代文字，降级为纯文本时显示。' },
+        { name: 'caption', shape: 'string', required: false, note: '图注。' },
+      ],
+      example: {
+        type: 'image',
+        id: 'seg_01J9ZK3P',
+        media: {
+          kind: 'url',
+          url: 'https://cdn.example.com/orders/123.png',
+          mime: 'image/png',
+          size: 182734,
+          width: 1280,
+          height: 720,
+          sha256: sampleHash,
+          filename: 'order-123.png',
+          expiresAt: '2026-12-01T00:00:00.000Z',
+        },
+        alt: '订单截图',
+        caption: '订单 #123 的商品与运单信息',
+      },
+    },
+    video: {
+      media: true,
+      fields: [
+        { name: 'media', shape: 'MediaRef', required: true, note: '视频引用；出站必须带 mime、width、height。' },
+        { name: 'caption', shape: 'string', required: false, note: '视频说明。' },
+        { name: 'durationMs', shape: 'integer', required: false, note: '时长（毫秒）。' },
+      ],
+      example: {
+        type: 'video',
+        id: 'seg_01J9ZK3Q',
+        media: {
+          kind: 'url',
+          url: 'https://cdn.example.com/demo.mp4',
+          mime: 'video/mp4',
+          size: 5242880,
+          width: 1920,
+          height: 1080,
+          durationMs: 12000,
+          sha256: sampleHash,
+          filename: 'demo.mp4',
+          expiresAt: '2026-12-01T00:00:00.000Z',
+        },
+        caption: '开箱视频',
+        durationMs: 12000,
+      },
+    },
+    audio: {
+      media: true,
+      fields: [
+        { name: 'media', shape: 'MediaRef', required: true, note: '音频引用；voice 需要时长，music 建议带标题。' },
+        { name: 'audioKind', shape: 'voice · music', required: false, note: '默认 voice（语音条）；music 表示音乐分享。' },
+        { name: 'title', shape: 'string', required: false, note: '音乐标题或语音摘要。' },
+        { name: 'durationMs', shape: 'integer', required: false, note: '时长（毫秒），用于渲染语音条。' },
+      ],
+      example: {
+        type: 'audio',
+        id: 'seg_01J9ZK3R',
+        media: {
+          kind: 'url',
+          url: 'https://cdn.example.com/voice.mp3',
+          mime: 'audio/mpeg',
+          size: 64000,
+          durationMs: 8000,
+          sha256: sampleHash,
+          filename: 'voice.mp3',
+          expiresAt: '2026-12-01T00:00:00.000Z',
+        },
+        audioKind: 'voice',
+        title: '语音消息',
+        durationMs: 8000,
+      },
+    },
+    file: {
+      media: true,
+      hint: 'media.filename 或段上 filename 至少填一个。',
+      fields: [
+        { name: 'media', shape: 'MediaRef', required: true, note: '文件引用；出站必须带 mime 与 filename。' },
+        { name: 'filename', shape: 'string', required: false, note: '单独指定的显示文件名。' },
+        { name: 'caption', shape: 'string', required: false, note: '文件说明。' },
+      ],
+      example: {
+        type: 'file',
+        id: 'seg_01J9ZK3S',
+        media: {
+          kind: 'uploadId',
+          uploadId: 'up_01J9ZK',
+          filename: '合同.pdf',
+          mime: 'application/pdf',
+          size: 482133,
+          sha256: sampleHash,
+          expiresAt: '2026-12-01T00:00:00.000Z',
+        },
+        filename: '合同-2026.pdf',
+        caption: '请查收合同',
+      },
+    },
+    sticker: {
+      media: true,
+      fields: [
+        { name: 'kind', shape: 'face · sticker · emoji', required: true, note: 'face 是平台自带表情，sticker 是贴纸包，emoji 是 Unicode 字符。' },
+        { name: 'id', shape: 'string', required: false, note: '平台表情 ID，例如 OneBot 的 face id。' },
+        { name: 'media', shape: 'MediaRef', required: false, note: '贴纸图片；没有平台 ID 时用它承载图片。' },
+        { name: 'alt', shape: 'string', required: false, note: '降级为纯文本时显示的替代文字。' },
+      ],
+      example: {
+        type: 'sticker',
+        id: 'face_179',
+        kind: 'face',
+        media: {
+          kind: 'native',
+          native: { platform: 'onebot', connectionId: 'qq-main', id: 'face_179', expiresAt: '2026-12-01T00:00:00.000Z' },
+        },
+        alt: '赞',
+      },
+    },
+    location: {
+      fields: [
+        { name: 'latitude', shape: 'number', required: true, note: '纬度，范围 -90 ~ 90。' },
+        { name: 'longitude', shape: 'number', required: true, note: '经度，范围 -180 ~ 180。' },
+        { name: 'title', shape: 'string', required: false, note: '地点名称。' },
+        { name: 'address', shape: 'string', required: false, note: '详细地址。' },
+      ],
+      example: {
+        type: 'location',
+        id: 'seg_01J9ZK3T',
+        latitude: 31.2304,
+        longitude: 121.4737,
+        title: '公司',
+        address: '上海市黄浦区中山东一路 1 号',
+      },
+    },
+    link: {
+      fields: [
+        { name: 'url', shape: 'uri', required: true, note: '可点击的网页链接，必须是 http(s)。' },
+        { name: 'title', shape: 'string', required: false, note: '链接标题。' },
+        { name: 'description', shape: 'string', required: false, note: '链接摘要。' },
+        { name: 'thumbnail', shape: 'MediaRef', required: false, note: '链接预览图。' },
+      ],
+      example: {
+        type: 'link',
+        id: 'seg_01J9ZK3U',
+        url: 'https://example.com/order/123',
+        title: '查看订单',
+        description: '订单 #123 的物流详情',
+        thumbnail: {
+          kind: 'url',
+          url: 'https://cdn.example.com/link/123.png',
+          mime: 'image/png',
+          size: 20480,
+          width: 640,
+          height: 360,
+          sha256: sampleHash,
+          filename: 'order-link.png',
+          expiresAt: '2026-12-01T00:00:00.000Z',
+        },
+      },
+    },
+    card: {
+      fields: [
+        { name: 'title', shape: 'string', required: false, note: '卡片标题。' },
+        { name: 'subtitle', shape: 'string', required: false, note: '卡片副标题。' },
+        { name: 'theme', shape: 'string', required: false, note: '主题标识，不保证跨平台还原颜色与布局。' },
+        { name: 'blocks', shape: 'array', required: false, note: '内容块，只允许 text / fields / image / divider / link 五种，最多 20 个。' },
+        { name: 'actions', shape: 'array', required: false, note: '按钮，每项含 id、label，可选 style / value / url，最多 10 个。' },
+        { name: 'fallbackText', shape: 'string', required: true, note: '目标不支持卡片时发送的纯文本，至少 1 个字符。' },
+      ],
+      example: {
+        type: 'card',
+        id: 'seg_01J9ZK3V',
+        title: '订单通知',
+        subtitle: '订单 #123',
+        theme: 'default',
+        blocks: [
+          { type: 'text', text: '您的订单已发货', format: 'plain' },
+          { type: 'fields', fields: [{ label: '运单号', value: 'SF123' }, { label: '承运商', value: '顺丰' }] },
+          { type: 'image', media: { kind: 'url', url: 'https://cdn.example.com/products/456.png', mime: 'image/png', width: 640, height: 360 }, alt: '商品图' },
+          { type: 'divider' },
+          { type: 'link', url: 'https://example.com/order/123', title: '查看订单' },
+        ],
+        actions: [
+          { id: 'ack', label: '知道了', style: 'primary', value: 'ack:123' },
+          { id: 'open', label: '打开订单', style: 'default', url: 'https://example.com/order/123' },
+        ],
+        fallbackText: '您的订单已发货，运单号 SF123。查看：https://example.com/order/123',
+      },
+    },
+    custom: {
+      hint: '原样发送要求目标声明支持 custom 段、平台标识相同，且 capabilities.custom 含完整 schema；否则按 fallbackPolicy 降级。',
+      fields: [
+        { name: 'platform', shape: 'string', required: true, note: '平台标识，例如 douyin。' },
+        { name: 'schema', shape: 'string', required: true, note: '命名 <platform>.<name>.v<major>；同一语义的变更必须升 major。' },
+        { name: 'description', shape: 'string', required: true, note: '用中文写清这个块是什么、包含哪些信息，不能写「额外信息」。' },
+        { name: 'payload', shape: 'object', required: true, note: '平台原始 JSON，单段 ≤ 32 KiB；不得含凭据、Cookie、带签名的临时 URL。' },
+        { name: 'fallbackText', shape: 'string', required: true, note: '降级时发送的纯文本。' },
+        { name: 'visibility', shape: 'public · private', required: false, note: 'private 只允许在原 connection 内展示，不参与跨平台转发。' },
+      ],
+      example: {
+        type: 'custom',
+        id: 'seg_01J9ZK3W',
+        platform: 'douyin',
+        schema: 'douyin.productCard.v1',
+        description: '抖音商品卡片：商品 ID、标题、价格、封面图、跳转链接',
+        payload: {
+          productId: '3600123456',
+          title: '夏季连衣裙',
+          price: '99.00',
+          cover: 'https://example.com/cover.jpg',
+          jumpUrl: 'https://haohuo.jinritemai.com/views/product/item?id=3600123456',
+        },
+        fallbackText: '商品：夏季连衣裙 ￥99',
+        visibility: 'public',
+      },
+    },
+    unsupported: {
+      hint: '只允许入站：适配器认不出平台内容时用它兜底，出站遇到该类型直接拒绝。',
+      fields: [
+        { name: 'nativeType', shape: 'string', required: true, note: '平台原始内容类型，例如 ark、interactive。' },
+        { name: 'summary', shape: 'string', required: true, note: '中文摘要，说明这段内容是什么。' },
+        { name: 'rawRef', shape: 'id', required: false, note: '指向原始报文的引用，用于事后排查。' },
+      ],
+      example: {
+        type: 'unsupported',
+        id: 'seg_01J9ZK3X',
+        nativeType: 'ark',
+        summary: 'QQ ark 卡片，包含标题与跳转链接',
+        rawRef: 'raw_01J9ZK',
+      },
+    },
+  };
+
+  const fieldNode = ({ name, shape, required, note }, { collapsible = false } = {}) => {
+    const item = document.createElement(collapsible ? 'details' : 'div');
+    item.className = collapsible ? 'field field--collapsible' : 'field';
+    const head = document.createElement(collapsible ? 'summary' : 'div');
+    head.className = 'field-head';
+    const code = document.createElement('code');
+    code.textContent = name;
+    const chip = document.createElement('span');
+    chip.className = 'shape shape--' + (
+      /MediaRef/.test(shape) ? 'media'
+        : /^(number|integer)$/.test(shape) ? 'num'
+          : shape.includes('·') ? 'enum'
+            : /^(object|array)$/.test(shape) ? 'obj' : 'plain'
+    );
+    chip.textContent = shape;
+    const flag = document.createElement('span');
+    flag.className = required ? 'req' : 'opt';
+    flag.textContent = required ? '必填' : '可选';
+    head.append(code, chip, flag);
+    const copy = document.createElement('p');
+    copy.textContent = note;
+    item.append(head, copy);
+    return item;
+  };
+
+  function mediaTree() {
+    const details = document.createElement('details');
+    details.className = 'media-tree';
+    const summary = document.createElement('summary');
+    summary.textContent = 'media · MediaRef 媒体引用结构（kind 决定唯一来源）';
+    const list = document.createElement('div');
+    list.className = 'field-list';
+    for (const item of mediaRefFields) list.append(fieldNode(item));
+    const exampleLabel = document.createElement('p');
+    exampleLabel.className = 'detail-label';
+    exampleLabel.textContent = 'MediaRef 示例 · url 来源';
+    const pre = document.createElement('pre');
+    pre.className = 'json';
+    pre.setAttribute('aria-label', 'MediaRef 的 JSON 示例');
+    pre.replaceChildren(highlightJson(json(mediaExample)));
+    details.append(summary, list, exampleLabel, pre);
+    return details;
+  }
+
+  function segmentDetail(segment, doc) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'seg-detail';
+    const meaning = document.createElement('p');
+    meaning.className = 'seg-meaning';
+    meaning.textContent = segment.meaning;
+    const fieldsColumn = document.createElement('div');
+    if (doc.fields.length) {
+      const fieldsLabel = document.createElement('p');
+      fieldsLabel.className = 'detail-label';
+      fieldsLabel.textContent = '字段';
+      const list = document.createElement('div');
+      list.className = 'field-list';
+      for (const item of doc.fields) list.append(fieldNode(item));
+      fieldsColumn.append(fieldsLabel, list);
+    }
+    if (doc.hint) {
+      const hint = document.createElement('p');
+      hint.className = 'hint';
+      hint.textContent = doc.hint;
+      fieldsColumn.append(hint);
+    }
+    const jsonColumn = document.createElement('div');
+    const jsonLabel = document.createElement('p');
+    jsonLabel.className = 'detail-label';
+    jsonLabel.textContent = 'JSON 段示例';
+    const pre = document.createElement('pre');
+    pre.className = 'json';
+    pre.setAttribute('aria-label', segment.type + ' 段的 JSON 示例');
+    pre.replaceChildren(highlightJson(json(doc.example)));
+    jsonColumn.append(jsonLabel, pre);
+    const columns = document.createElement('div');
+    columns.className = 'detail-columns';
+    columns.append(fieldsColumn, jsonColumn);
+    wrapper.append(meaning, columns);
+    if (doc.media) wrapper.append(mediaTree());
+    return wrapper;
+  }
+
+  // 每个分组一套低饱和强调色，用于左侧色条、计数、类型名与悬停底色。
+  const groupAccents = [
+    { color: '#2f6b4f', soft: '#e8f0e7', line: '#cfdfd2' },
+    { color: '#2f6d7a', soft: '#e6f0f1', line: '#cbdde0' },
+    { color: '#9a462c', soft: '#f5eae5', line: '#e6cfc6' },
+    { color: '#40557d', soft: '#eaedf4', line: '#ccd5e4' },
+    { color: '#8a6326', soft: '#f5eddd', line: '#e6d9bd' },
+    { color: '#6d746d', soft: '#eceeec', line: '#d9ded9' },
+  ];
+  const segmentGroups = new Map();
+  for (const segment of data.segmentTypes) {
+    if (!segmentGroups.has(segment.label)) segmentGroups.set(segment.label, []);
+    segmentGroups.get(segment.label).push(segment);
+  }
+  let groupIndex = 0;
+  for (const [label, segments] of segmentGroups) {
+    const group = document.createElement('details');
+    group.className = 'seg-group';
+    const accent = groupAccents[groupIndex++ % groupAccents.length];
+    group.style.setProperty('--accent', accent.color);
+    group.style.setProperty('--accent-soft', accent.soft);
+    group.style.setProperty('--accent-line', accent.line);
+    const summary = document.createElement('summary');
+    const name = document.createElement('span');
+    name.textContent = label;
+    const count = document.createElement('span');
+    count.className = 'seg-count';
+    count.textContent = segments.length + ' 类';
+    summary.append(name, count);
+    const list = document.createElement('ul');
+    list.className = 'seg-list';
+    for (const segment of segments) {
+      const entry = document.createElement('details');
+      entry.className = 'seg-item';
+      entry.dataset.type = segment.type;
+      const head = document.createElement('summary');
+      const code = document.createElement('code');
+      code.textContent = segment.type;
+      const hint = document.createElement('span');
+      hint.className = 'seg-hint';
+      hint.textContent = segment.meaning;
+      head.append(code, hint);
+      if (segment.type === 'unsupported') {
+        const tag = document.createElement('span');
+        tag.className = 'tag inbound';
+        tag.textContent = '仅入站';
+        head.append(tag);
+      }
+      const doc = segmentDocs[segment.type] ?? { fields: [], hint: '该类型的字段说明待补充。', example: { type: segment.type } };
+      const item = document.createElement('li');
+      entry.append(head, segmentDetail(segment, doc));
+      item.append(entry);
+      list.append(item);
+    }
+    group.append(summary, list);
+    byId('segment-types').append(group);
+  }
+  // 部分浏览器刷新后会恢复 details 的展开状态，这里把分组固定回默认的收起。
+  const closeGroups = () => {
+    for (const group of byId('segment-types').querySelectorAll('.seg-group')) group.open = false;
+  };
+  addEventListener('pageshow', closeGroups);
+  const treeTools = (open) => () => {
+    for (const details of byId('segment-types').querySelectorAll('details')) details.open = open;
+  };
+  byId('tree-expand').addEventListener('click', treeTools(true));
+  byId('tree-collapse').addEventListener('click', treeTools(false));
+
+  // 消息字段：按消息段类型同样的分组/展开格式呈现消息级字段。
+  const messageFieldGroups = [
+    {
+      label: '身份与连接',
+      fields: [
+        {
+          name: 'protocolVersion', label: '协议版本', shape: 'string', required: true,
+          note: '协议版本，固定为 "1.0"；不兼容变更会提升 major。',
+          example: { protocolVersion: '1.0' },
+        },
+        {
+          name: 'messageId', label: '消息 ID', shape: 'id', required: true,
+          note: '这条消息的身份。AllBot 内部 ID，重投保持不变，是消息时间线的主键。',
+          example: { messageId: 'msg_01J...' },
+        },
+        {
+          name: 'nativeId', label: '平台消息 ID', shape: 'string · null', required: true,
+          note: '平台消息 ID。仅带 commandId 的本地待发送出站消息允许为 null。',
+          example: { nativeId: '99881' },
+        },
+        {
+          name: 'commandId', label: '发送命令 ID', shape: 'id', required: false,
+          note: '本地发送意图 ID。待发送和发送完成后沿用同一个命令关联；非本地出站消息没有该字段。',
+          example: { commandId: 'cmd_01J...' },
+        },
+        {
+          name: 'connectionId', label: '账号连接', shape: 'id', required: true,
+          note: '账号连接 ID；同一平台账号的不同连接不会串消息。',
+          example: { connectionId: 'conn_01J...' },
+        },
+        {
+          name: 'direction', label: '方向', shape: 'inbound · outbound · system · unknown', required: true,
+          note: '消息方向。出站或 sender.isSelf=true 的消息会展示，但不触发自动回复。',
+          example: { direction: 'inbound' },
+        },
+      ],
+    },
+    {
+      label: '会话与发送者',
+      fields: [
+        {
+          name: 'conversation', label: '会话', shape: 'object', required: true,
+          note: '消息属于哪个会话。conversationId 是页面与机器人使用的稳定标识。',
+          children: [
+            { name: 'conversationId', shape: 'id', required: true, note: 'AllBot 内部会话 ID。' },
+            { name: 'kind', shape: 'dm · group', required: true, note: '单聊或群聊；频道/子频道用 group + threadId 表达。' },
+            { name: 'nativeId', shape: 'id', required: true, note: '平台会话 ID。' },
+            { name: 'threadId', shape: 'string · null', required: true, note: '线程 ID；无则 null。' },
+            { name: 'title', shape: 'string', required: false, note: '会话标题；不填时页面用对端名称回退。' },
+          ],
+          example: { conversation: { conversationId: 'conv_01J...', kind: 'group', nativeId: '7654321', threadId: null, title: '项目群' } },
+        },
+        {
+          name: 'sender', label: '发送者', shape: 'object', required: true,
+          note: '谁发的。isSelf 必须显式给出，不能靠发送者 ID 猜测。',
+          children: [
+            { name: 'senderId', shape: 'id', required: true, note: 'AllBot 侧稳定发送者 ID。' },
+            { name: 'nativeId', shape: 'string · null', required: false, note: '平台发送者 ID；系统消息可为 null。' },
+            { name: 'name', shape: 'string', required: false, note: '显示名称。' },
+            { name: 'isSelf', shape: 'boolean', required: true, note: '是否当前账号自己发出。' },
+            { name: 'type', shape: 'user · bot · system · unknown', required: true, note: '发送者类型。' },
+          ],
+          example: { sender: { senderId: 'contact_01J...', nativeId: '22334455', name: '李四', isSelf: false, type: 'user' } },
+        },
+      ],
+    },
+    {
+      label: '内容',
+      fields: [
+        {
+          name: 'segments', label: '内容段数组', shape: 'Segment[]', required: true,
+          note: '有序内容段，顺序就是展示顺序。媒体放在各段的 media 里；unsupported 只允许入站。',
+          example: { segments: [{ type: 'text', text: '你好' }, { type: 'image', media: { kind: 'url', url: 'https://example.com/order.png', mime: 'image/png', width: 720, height: 1280 } }] },
+        },
+        {
+          name: 'text', label: '文本摘要', shape: 'string', required: true,
+          note: '由 segments 确定性生成，用于搜索、通知和纯文本兜底；不能反推富媒体。',
+          example: { text: '你好[图片]' },
+        },
+        {
+          name: 'replyTo', label: '回复与引用', shape: 'replyTo · null', required: false,
+          note: '整条消息与另一条消息的关系。不是段，也不是独立消息；平台只给被引用内容、不给消息 ID 时用 custom 段。',
+          example: { replyTo: { messageId: 'msg_01J...', nativeMessageId: '99880', mode: 'quote', fallbackText: '> 张三：上一张订单截图' } },
+        },
+      ],
+    },
+    {
+      label: '时间与扩展',
+      fields: [
+        {
+          name: 'occurredAt', label: '平台时间', shape: 'timestamp', required: false,
+          note: '平台声称的发生时间，RFC3339 UTC 毫秒；不可信时省略。',
+          example: { occurredAt: '2026-11-13T10:01:00.000Z' },
+        },
+        {
+          name: 'receivedAt', label: '接收时间', shape: 'timestamp', required: true,
+          note: 'AllBot 接收时间，RFC3339 UTC 毫秒；平台时间不可信时以它为准。',
+          example: { receivedAt: '2026-11-13T10:01:00.150Z' },
+        },
+        {
+          name: 'editedAt', label: '编辑时间', shape: 'timestamp · null', required: false,
+          note: '平台编辑时间；未编辑为 null。',
+          example: { editedAt: null },
+        },
+        {
+          name: 'extensions', label: '附加元数据', shape: 'object', required: false,
+          note: '自描述扩展，键名必须带命名空间；Core 原样保留、透传给页面，不参与路由。',
+          example: { extensions: { 'douyin.order': { description: '抖音订单卡片附带的订单编号，用于业务侧对账', schema: 'douyin.order.v1', value: { orderId: 'A20261113001' }, fallbackText: '订单号 A20261113001' } } },
+        },
+      ],
+    },
+    {
+      label: '投递与审计',
+      fields: [
+        {
+          name: 'delivery', label: '本地投递状态', shape: 'object', required: false,
+          note: '本地出站的队列状态快照；只对本地发起的出站消息出现。',
+          children: [
+            { name: 'status', shape: 'accepted · queued · sending · submitted · retry_wait · failed · unknown · expired · cancelled', required: true, note: '命令状态；submitted 只表示平台接受，不等于 delivered。' },
+            { name: 'error', shape: 'string · null', required: false, note: '失败或结果未知时的错误说明。' },
+          ],
+          example: { delivery: { status: 'accepted', error: null } },
+        },
+        {
+          name: 'rawRef', label: '原始报文引用', shape: 'id · null', required: false,
+          note: '指向原始报文的审计引用；原文不进入公共对象。',
+          example: { rawRef: null },
+        },
+      ],
+    },
+  ];
+
+  const messageFieldsTree = byId('message-fields-tree');
+  let messageGroupIndex = 0;
+  for (const group of messageFieldGroups) {
+    const groupNode = document.createElement('details');
+    groupNode.className = 'seg-group';
+    const accent = groupAccents[messageGroupIndex++ % groupAccents.length];
+    groupNode.style.setProperty('--accent', accent.color);
+    groupNode.style.setProperty('--accent-soft', accent.soft);
+    groupNode.style.setProperty('--accent-line', accent.line);
+    const summary = document.createElement('summary');
+    const groupName = document.createElement('span');
+    groupName.textContent = group.label;
+    const count = document.createElement('span');
+    count.className = 'seg-count';
+    count.textContent = group.fields.length + ' 个';
+    summary.append(groupName, count);
+    const list = document.createElement('ul');
+    list.className = 'seg-list';
+    for (const field of group.fields) {
+      const entry = document.createElement('details');
+      entry.className = 'seg-item';
+      const head = document.createElement('summary');
+      const code = document.createElement('code');
+      code.textContent = field.name;
+      const hint = document.createElement('span');
+      hint.className = 'seg-hint';
+      hint.textContent = field.label;
+      head.append(code, hint);
+      const body = document.createElement('div');
+      body.className = 'seg-detail';
+      const meaning = document.createElement('p');
+      meaning.className = 'seg-meaning';
+      meaning.textContent = field.note;
+      const columns = document.createElement('div');
+      columns.className = 'detail-columns';
+      const left = document.createElement('div');
+      const fieldsLabel = document.createElement('p');
+      fieldsLabel.className = 'detail-label';
+      fieldsLabel.textContent = field.children?.length ? '子字段' : '字段';
+      const fieldList = document.createElement('div');
+      fieldList.className = 'field-list';
+      for (const item of field.children ?? [field]) fieldList.append(fieldNode(item));
+      left.append(fieldsLabel, fieldList);
+      const right = document.createElement('div');
+      const jsonLabel = document.createElement('p');
+      jsonLabel.className = 'detail-label';
+      jsonLabel.textContent = 'JSON 片段';
+      const pre = document.createElement('pre');
+      pre.className = 'json';
+      pre.setAttribute('aria-label', field.name + ' 的 JSON 片段');
+      pre.replaceChildren(highlightJson(json(field.example)));
+      right.append(jsonLabel, pre);
+      columns.append(left, right);
+      body.append(meaning, columns);
+      entry.append(head, body);
+      const row = document.createElement('li');
+      row.append(entry);
+      list.append(row);
+    }
+    groupNode.append(summary, list);
+    messageFieldsTree.append(groupNode);
+  }
+  addEventListener('pageshow', () => {
+    for (const group of messageFieldsTree.querySelectorAll('.seg-group')) group.open = false;
+  });
+  byId('message-fields-expand').addEventListener('click', () => {
+    for (const details of messageFieldsTree.querySelectorAll('details')) details.open = true;
+  });
+  byId('message-fields-collapse').addEventListener('click', () => {
+    for (const details of messageFieldsTree.querySelectorAll('details')) details.open = false;
+  });
+
+  // 消息对象：把一条复杂消息渲染成可逐层展开的 JSON 树。
+  const complexMessage = JSON.parse(byId('message-example-data').textContent);
+
+  function primitiveNode(value) {
+    const span = document.createElement('span');
+    if (value === null) {
+      span.className = 'jt-null';
+      span.textContent = 'null';
+    } else if (typeof value === 'string') {
+      span.className = 'jt-str';
+      span.textContent = JSON.stringify(value);
+    } else if (typeof value === 'number') {
+      span.className = 'jt-num';
+      span.textContent = String(value);
+    } else {
+      span.className = 'jt-bool';
+      span.textContent = String(value);
+    }
+    return span;
+  }
+
+  // 数组项优先用 type / label / id / name 作为可读标签，避免只显示 0、1、2。
+  function arrayItemLabel(value, index) {
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      for (const field of ['type', 'label', 'id', 'name']) {
+        if (typeof value[field] === 'string' && value[field].trim() !== '') return value[field];
+      }
+    }
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      return String(value);
+    }
+    return `item ${index + 1}`;
+  }
+
+  // 字段路径 → 中文说明；[] 表示数组元素。
+  const messageFieldDocs = {
+    protocolVersion: '协议版本',
+    messageId: '内部消息 ID',
+    nativeId: '平台消息 ID',
+    commandId: '发送命令 ID',
+    direction: '消息方向',
+    connectionId: '账号连接 ID',
+    conversation: '会话',
+    'conversation.conversationId': '内部会话 ID',
+    'conversation.kind': '会话类型',
+    'conversation.nativeId': '平台会话 ID',
+    'conversation.threadId': '线程 ID',
+    'conversation.title': '会话标题',
+    sender: '发送者',
+    'sender.senderId': '发送者内部 ID',
+    'sender.nativeId': '平台发送者 ID',
+    'sender.name': '显示名',
+    'sender.isSelf': '是否自己发出',
+    'sender.type': '发送者类型',
+    segments: '内容段数组',
+    text: '文本摘要',
+    replyTo: '引用/回复关系',
+    'replyTo.messageId': '被引用消息内部 ID',
+    'replyTo.nativeMessageId': '被引用消息平台 ID',
+    'replyTo.mode': '引用模式',
+    'replyTo.fallbackText': '引用降级文本',
+    occurredAt: '平台时间',
+    receivedAt: '接收时间',
+    editedAt: '编辑时间',
+    extensions: '扩展字段',
+    rawRef: '原始报文引用',
+    delivery: '本地投递状态',
+    'delivery.status': '命令状态',
+    'delivery.error': '投递错误',
+    'segments.[]': '内容段',
+    'segments.[].type': '段类型',
+    'segments.[].text': '段正文',
+    'segments.[].userId': '用户 ID',
+    'segments.[].name': '用户名',
+    'segments.[].alt': '替代文本',
+    'segments.[].kind': '表情类型',
+    'segments.[].id': '表情 ID',
+    'segments.[].title': '标题',
+    'segments.[].subtitle': '副标题',
+    'segments.[].theme': '卡片主题',
+    'segments.[].fallbackText': '降级文本',
+    'segments.[].platform': '平台标识',
+    'segments.[].schema': '平台内容 Schema',
+    'segments.[].description': '平台内容说明',
+    'segments.[].visibility': '可见性',
+    'segments.[].filename': '文件名',
+    'segments.[].media': '媒体引用',
+    'segments.[].media.kind': '媒体来源类型',
+    'segments.[].media.url': '媒体地址',
+    'segments.[].media.mime': 'MIME 类型',
+    'segments.[].media.size': '字节数',
+    'segments.[].media.width': '宽度',
+    'segments.[].media.height': '高度',
+    'segments.[].media.filename': '文件名',
+    'segments.[].card.blocks': '卡片内容块',
+    'segments.[].card.blocks.[].type': '块类型',
+    'segments.[].card.blocks.[].text': '块文本',
+    'segments.[].card.blocks.[].format': '文本格式',
+    'segments.[].card.blocks.[].fields': '字段列表',
+    'segments.[].card.blocks.[].fields.[].label': '字段名',
+    'segments.[].card.blocks.[].fields.[].value': '字段值',
+    'segments.[].card.blocks.[].url': '链接地址',
+    'segments.[].card.blocks.[].title': '链接标题',
+    'segments.[].card.actions': '卡片按钮',
+    'segments.[].card.actions.[].id': '按钮 ID',
+    'segments.[].card.actions.[].label': '按钮文字',
+    'segments.[].card.actions.[].style': '按钮样式',
+    'segments.[].card.actions.[].value': '按钮值',
+    'segments.[].custom.payload': '平台原始内容',
+    'segments.[].custom.payload.productId': '商品 ID',
+    'segments.[].custom.payload.title': '商品标题',
+    'segments.[].custom.payload.price': '商品价格',
+    'segments.[].custom.payload.cover': '商品封面',
+    'segments.[].custom.payload.jumpUrl': '商品跳转地址',
+    'extensions.[].description': '扩展说明',
+    'extensions.[].schema': '扩展 Schema',
+    'extensions.[].value': '扩展值',
+    'extensions.[].fallbackText': '扩展降级文本',
+  };
+
+  const segmentTypeDocs = {
+    mention: '提及用户',
+    text: '文本正文',
+    image: '图片',
+    file: '文件',
+    sticker: '表情',
+    card: '结构化卡片',
+    custom: '平台专属卡片',
+  };
+  const blockTypeDocs = { text: '文本块', fields: '字段块', link: '链接块' };
+
+  function fieldDoc(path) {
+    if (!path || path.length === 0) return '';
+    if (path[0] === 'extensions' && path.length > 1) {
+      if (path.length === 2) return '扩展条目';
+      return messageFieldDocs[`extensions.[].${path[path.length - 1]}`] ?? '';
+    }
+    return messageFieldDocs[path.join('.')] ?? '';
+  }
+
+  function nodeDoc(value, path) {
+    if (path[path.length - 1] !== '[]') return fieldDoc(path);
+    if (path.includes('blocks') && typeof value?.type === 'string') {
+      return blockTypeDocs[value.type] ?? '内容块';
+    }
+    if (path.includes('actions')) return '按钮';
+    if (path.includes('fields')) return '字段';
+    if (path.includes('segments') && typeof value?.type === 'string') {
+      return segmentTypeDocs[value.type] ?? '内容段';
+    }
+    return '';
+  }
+
+  function docNode(text) {
+    if (!text) return null;
+    const span = document.createElement('span');
+    span.className = 'jt-doc';
+    span.textContent = '// ' + text;
+    return span;
+  }
+
+  function treeRow(key, value, kind, path) {
+    const row = document.createElement('div');
+    row.className = 'jt-row';
+    const name = document.createElement('span');
+    name.className = kind === 'label' ? 'jt-label' : 'jt-key';
+    name.textContent = kind === 'label' ? key + ':' : JSON.stringify(key) + ':';
+    row.append(name, primitiveNode(value));
+    const doc = docNode(fieldDoc(path));
+    if (doc) row.append(doc);
+    return row;
+  }
+
+  function treeNode(value, key, { kind = 'key', open = false, path = [] } = {}) {
+    const isArray = Array.isArray(value);
+    const entries = isArray
+      ? value.map((item, index) => [arrayItemLabel(item, index), item, 'label'])
+      : Object.entries(value).map(([name, item]) => [name, item, 'key']);
+    const details = document.createElement('details');
+    details.className = 'jt-node';
+    details.open = open;
+
+    const summary = document.createElement('summary');
+    if (key !== null) {
+      const name = document.createElement('span');
+      name.className = kind === 'label' ? 'jt-label' : 'jt-key';
+      name.textContent = kind === 'label' ? key + ':' : JSON.stringify(key) + ':';
+      summary.append(name);
+    }
+    const brace = document.createElement('span');
+    brace.className = 'jt-brace';
+    brace.textContent = isArray ? '[' : '{';
+    const meta = document.createElement('span');
+    meta.className = 'jt-meta';
+    meta.textContent = entries.length + ' 项';
+    summary.append(brace, meta);
+    const doc = docNode(nodeDoc(value, path));
+    if (doc) summary.append(doc);
+    details.append(summary);
+
+    const children = document.createElement('div');
+    children.className = 'jt-children';
+    for (const [childKey, childValue, childKind] of entries) {
+      const childIsObject = childValue !== null && typeof childValue === 'object';
+      const childPath = isArray ? path.concat('[]') : path.concat(childKey);
+      children.append(childIsObject
+        ? treeNode(childValue, childKey, { kind: childKind, path: childPath })
+        : treeRow(childKey, childValue, childKind, childPath));
+    }
+    const close = document.createElement('div');
+    close.className = 'jt-close';
+    close.textContent = isArray ? ']' : '}';
+    details.append(children, close);
+    return details;
+  }
+
+  const messageTree = byId('message-example-tree');
+  messageTree.append(treeNode(complexMessage, null, { open: true }));
+  byId('message-expand').addEventListener('click', () => {
+    for (const node of messageTree.querySelectorAll('details')) node.open = true;
+  });
+  byId('message-collapse').addEventListener('click', () => {
+    for (const node of messageTree.querySelectorAll('details')) node.open = false;
+  });
+  byId('message-copy').addEventListener('click', async () => {
+    const button = byId('message-copy');
+    try {
+      await navigator.clipboard.writeText(json(complexMessage));
+      button.textContent = '已复制';
+    } catch {
+      button.textContent = '复制失败';
+    }
+    setTimeout(() => { button.textContent = '复制 JSON'; }, 1200);
+  });
+
+  const scenario = byId('extension-scenario');
+  const policy = byId('extension-policy');
+  scenario.replaceChildren(...data.scenarios.map((item) => new Option(item.label, item.id)));
+  setJson(byId('extension-example'), data.scenarios.find((item) => item.id === 'supported').input);
+  setJson(byId('custom-example'), data.scenarios.find((item) => item.id === 'custom-match').input);
+  function showExtension() {
+    const active = data.scenarios.find((item) => item.id === scenario.value);
+    const outcome = active.outcomes[policy.value];
+    const action = outcome.transformations?.[0]?.action;
+    setJson(byId('extension-shape'), active.input);
+    setJson(byId('extension-output'), outcome);
+    byId('extension-result').dataset.state = outcome.code ? 'error' : action === 'drop' || action === 'downgrade' ? 'warn' : 'ok';
+    byId('extension-result').textContent = outcome.code ? '已拒绝 · ' + outcome.code
+      : action === 'downgrade' ? '允许交付 · 已转为文本'
+      : action === 'drop' ? '允许交付 · 已省略该内容'
+      : '允许交付 · 内容原样保留';
+  }
+  scenario.addEventListener('change', showExtension);
+  policy.addEventListener('change', showExtension);
+  showExtension();
+
+  function showChannel() {
+    setPressed(byId('channel-choices'), 'demo', state.demo);
+    const examples = {
+      registered: ['已注册 · ' + data.registeredChannel.id, data.config],
+      onebot: ['内置协议 · OneBot 11 HTTP/WS，本机协议端（L4 真机）', data.onebotConfig],
+      openim: ['内置协议 · webhook 入站 + REST send_msg 出站（L3 收口：真实 OpenIM Server v3.8.3 联调）', data.openimConfig],
+      unknown: ['须先登记该渠道', data.unknownChannel],
+      segment: ['未知段转为 unsupported，消息仍可入站', data.unknownSegment],
+    };
+    const [status, value] = examples[state.demo];
+    byId('channel-result').dataset.state = state.demo === 'unknown' ? 'error' : state.demo === 'segment' ? 'warn' : 'ok';
+    byId('channel-result').textContent = status;
+    setJson(byId('channel-output'), value);
+  }
+  byId('channel-choices').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-demo]');
+    if (!button) return;
+    state.demo = button.dataset.demo;
+    showChannel();
+  });
+  showChannel();
+
+  const viewer = byId('reference-viewer');
+  const referenceBody = byId('reference-body');
+  const referenceDownload = byId('reference-download');
+  let downloadUrl;
+
+  function appendInline(parent, text) {
+    const tokens = /\x60([^\x60]+)\x60|\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*/g;
+    let position = 0;
+    for (const token of text.matchAll(tokens)) {
+      parent.append(text.slice(position, token.index));
+      const [, code, label, href, strong] = token;
+      if (label && /^(ams-v1\/schema\.json|channel-setup\/http\.md)(?:#.*)?$/.test(href)) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'reference-link';
+        button.dataset.reference = href.startsWith('ams-v1/') ? 'schema' : 'http';
+        button.textContent = label;
+        parent.append(button);
+      } else if (label && /^https?:\/\//i.test(href)) {
+        const link = document.createElement('a');
+        link.href = href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = label;
+        parent.append(link);
+      } else if (label) {
+        parent.append(label);
+      } else {
+        const inline = document.createElement(code ? 'code' : 'strong');
+        inline.textContent = code ?? strong;
+        parent.append(inline);
+      }
+      position = token.index + token[0].length;
+    }
+    parent.append(text.slice(position));
+  }
+
+  function renderMarkdown(text) {
+    const fragment = document.createDocumentFragment();
+    const lines = text.split(/\r?\n/);
+    const element = (tag, content, parent = fragment) => {
+      const node = document.createElement(tag);
+      appendInline(node, content);
+      parent.append(node);
+      return node;
+    };
+    const listItem = /^(\s*)([-+*]|\d+[.)])\s+(.*)$/;
+    const tableDivider = /^\|[\s:|-]+\|$/;
+    let index = 0;
+    while (index < lines.length) {
+      const line = lines[index++].trim();
+      if (!line) continue;
+      const heading = line.match(/^(#{1,6})\s+(.+)$/);
+      if (heading) {
+        const node = element('h' + Math.min(6, heading[1].length + 1), heading[2]);
+        if (heading[1].length === 1) node.className = 'document-title';
+      } else if (/^\x60{3}/.test(line)) {
+        const contents = [];
+        while (index < lines.length && !/^\s*\x60{3}/.test(lines[index])) contents.push(lines[index++]);
+        index++;
+        const block = document.createElement('pre');
+        const code = contents.join('\n');
+        try {
+          JSON.parse(code);
+          block.replaceChildren(highlightJson(code));
+        } catch {
+          block.textContent = code;
+        }
+        fragment.append(block);
+      } else if (line.startsWith('|') && tableDivider.test(lines[index]?.trim() ?? '')) {
+        index++;
+        const container = document.createElement('div');
+        container.className = 'reference-table';
+        const table = document.createElement('table');
+        container.append(table);
+        fragment.append(container);
+        const addRow = (section, rowText, tag) => {
+          const row = section.insertRow();
+          const pieces = rowText.slice(1, -1).split(/(\x60[^\x60]*\x60|\\\||\|)/);
+          let cell = '';
+          for (const piece of [...pieces, '|']) {
+            if (piece === '|') {
+              element(tag, cell.trim(), row);
+              cell = '';
+            } else cell += piece === '\\|' ? '|' : piece;
+          }
+        };
+        addRow(table.createTHead(), line, 'th');
+        const body = table.createTBody();
+        while (lines[index]?.trim().startsWith('|')) addRow(body, lines[index++].trim(), 'td');
+      } else if (listItem.test(line)) {
+        const first = line.match(listItem);
+        const ordered = /^\d/.test(first[2]);
+        const list = document.createElement(ordered ? 'ol' : 'ul');
+        if (ordered) list.start = Number.parseInt(first[2], 10);
+        fragment.append(list);
+        element('li', first[3], list);
+        let entry = lines[index]?.match(listItem);
+        while (entry && /^\d/.test(entry[2]) === ordered) {
+          element('li', entry[3], list);
+          entry = lines[++index]?.match(listItem);
+        }
+      } else if (/^---+$/.test(line)) {
+        fragment.append(document.createElement('hr'));
+      } else {
+        element(line.startsWith('>') ? 'blockquote' : 'p', line.replace(/^>\s?/, ''));
+      }
+    }
+    return fragment;
+  }
+
+  function showReference(id) {
+    const file = data.references[id];
+    if (!file) return;
+    byId('reference-title').textContent = file.title;
+    const isSchema = id === 'schema';
+    if (isSchema) {
+      const source = document.createElement('pre');
+      source.className = 'json';
+      source.replaceChildren(highlightJson(file.text));
+      referenceBody.replaceChildren(source);
+    } else referenceBody.replaceChildren(renderMarkdown(file.text));
+    if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+    downloadUrl = URL.createObjectURL(new Blob([file.text], {
+      type: isSchema ? 'application/json' : 'text/markdown;charset=utf-8',
+    }));
+    referenceDownload.href = downloadUrl;
+    referenceDownload.download = file.filename;
+    if (!viewer.open) viewer.showModal();
+    referenceBody.scrollTop = 0;
+  }
+
+  document.addEventListener('click', (event) => {
+    const trigger = event.target.closest('[data-reference]');
+    if (trigger) showReference(trigger.dataset.reference);
+  });
+  viewer.addEventListener('close', () => {
+    if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+    downloadUrl = undefined;
+  });
+  showPage(location.hash.slice(1));
+</script>
+</body>
+</html>

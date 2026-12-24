@@ -1,0 +1,12 @@
+{
+  "name": "unified-console",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/start-all.mjs",
+    "stop": "node scripts/stop-all.mjs",
+    "health": "node scripts/health.mjs",
+    "test": "node --test --test-isolation=none \"tests/*.test.mjs\""
+  }
+}

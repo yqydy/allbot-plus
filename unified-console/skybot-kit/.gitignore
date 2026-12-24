@@ -1,0 +1,15 @@
+.venv/
+data/
+temp/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+*.log
+
+# NOTE: skybot/web/dist is a build artifact upstream, but this distribution
+# deliberately ships it (the package needs a pre-built UI). Do not ignore it.

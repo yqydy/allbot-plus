@@ -1,0 +1,12 @@
+{
+  "protocolVersion": "1.0",
+  "idempotencyKey": "web:user_01J0U1S2E3R4:9f2c1d",
+  "target": {
+    "connectionId": "conn_01J0A1B2C3D4E5F6G7H8J9K0M",
+    "conversationId": "conv_01J0A1B2C3D4E5F6G7H8J9K0M"
+  },
+  "segments": [
+    { "type": "text", "text": "收到" }
+  ],
+  "fallbackPolicy": "reject"
+}

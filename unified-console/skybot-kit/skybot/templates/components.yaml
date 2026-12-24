@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Blueprint
+metadata:
+  name: builtin-components
+  label:
+    en_US: Builtin Components
+    zh_Hans: 内置组件
+spec:
+  components:
+    # Only the internal websocket adapters remain; the bundled message-platform
+    # channels (Telegram/Discord/Feishu/QQ/WeCom/...) were removed by the
+    # unified console. BotManager still expects the internal `websocket`
+    # adapter for its websocket proxy path.
+    MessagePlatformAdapter:
+      fromDirs:
+        - path: pkg/platform/sources/
+    LLMAPIRequester:
+      fromDirs:
+        - path: pkg/provider/modelmgr/requesters/

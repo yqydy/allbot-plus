@@ -1,0 +1,311 @@
+{
+  "catbus": {
+    "binPath": "catbus",
+    "accounts": [
+      { "id": "xianyu-main", "platform": "xianyu", "account": "default", "watchConversations": [], "lookbackMs": 0 },
+      { "id": "taobao-main", "platform": "taobao", "account": "default" },
+      { "id": "xhs-main", "platform": "xhs", "account": "default", "selfId": "" },
+      { "id": "jd-main", "platform": "jd", "account": "default", "selfId": "" }
+    ]
+  },
+  "douyin": {
+    "accounts": [
+      {
+        "id": "douyin-main",
+        "selfId": "",
+        "accountsDir": ""
+      }
+    ]
+  },
+  "weibo": {
+    "accounts": [
+      {
+        "id": "weibo-main",
+        "appId": "",
+        "appSecret": "",
+        "tokenUrl": "https://open-im.api.weibo.com/open/auth/ws_token",
+        "wsUrl": "wss://open-im.api.weibo.com/ws/stream"
+      }
+    ],
+    "web": {
+      "accounts": [
+        {
+          "id": "weibo-friends",
+          "cookie": "",
+          "uid": "",
+          "pollSeconds": 20,
+          "includeSelf": false,
+          "source": "209678993"
+        }
+      ]
+    }
+  },
+  "wechatIpad": {
+    "autoGenKey": true,
+    "keyReuseMs": 600000,
+    "accounts": [
+      {
+        "id": "wechat-ipad-main",
+        "deviceKey": "",
+        "gatewayBase": "http://127.0.0.1:8099",
+        "selfWxid": "",
+        "includeSelf": false,
+        "reconnectDelaysMs": [15000, 30000, 45000, 60000],
+        "pullFallbackMs": 15000
+      }
+    ]
+  },
+  "wechatSelkies": {
+    "runtime": {
+      "image": "allbot-wechat-selkies:local",
+      "containerName": "allbot-wechat-selkies",
+      "httpPort": 39000,
+      "httpsPort": 39001,
+      "exportPort": 39002,
+      "enableExport": true,
+      "username": "abc",
+      "password": "",
+      "shmSize": "1g",
+      "restartPolicy": "unless-stopped"
+    },
+    "accounts": [
+      {
+        "id": "wechat-selkies-main",
+        "label": "微信桌面版（Selkies）",
+        "baseUrl": "http://127.0.0.1:39000",
+        "exportUrl": "http://127.0.0.1:39002",
+        "pollIntervalMs": 5000,
+        "includeSelf": false,
+        "chatNameOverrides": {}
+      }
+    ]
+  },
+  "bilibili": {
+    "binPath": "bili",
+    "env": {},
+    "accounts": [
+      {
+        "id": "bilibili-main",
+        "pollSeconds": 20,
+        "backlog": false,
+        "markRead": true,
+        "includeSelf": false,
+        "allowNew": false
+      }
+    ]
+  },
+  "onebot": {
+    "launch": {
+      "command": "cmd.exe",
+      "args": [
+        "/c",
+        "C:\\path\\to\\NapCatShell\\launcher.bat"
+      ],
+      "cwd": "C:\\path\\to\\NapCatShell",
+      "elevate": true,
+      "logFile": "temp/napcat/napcat.log"
+    },
+    "accounts": [
+      {
+        "id": "qq-main",
+        "version": 11,
+        "wsUrl": "ws://127.0.0.1:3001",
+        "httpUrl": "http://127.0.0.1:3000",
+        "accessToken": "",
+        "inbound": { "mode": "ws" }
+      }
+    ]
+  },
+  "openim": {
+    "apiUrl": "http://127.0.0.1:10002",
+    "seqPollMs": 5000,
+    "seqInitialLookback": 20,
+    "webhook": {
+      "host": "127.0.0.1",
+      "port": 8798,
+      "path": "/openim",
+      "token": ""
+    },
+    "accounts": [
+      {
+        "id": "openim-main",
+        "userId": "allbot",
+        "token": "",
+        "nickname": "AllBot"
+      }
+    ]
+  },
+  "http": {
+    "channels": [],
+    "accounts": [
+      {
+        "id": "local",
+        "port": 8787,
+        "path": "/inbound",
+        "token": "",
+        "replyUrl": "http://127.0.0.1:8788/reply",
+        "directoryUrl": ""
+      }
+    ]
+  },
+  "qqbot": {
+    "accounts": [
+      {
+        "id": "qqbot-main",
+        "appId": "",
+        "appSecret": "",
+        "botSecret": "",
+        "sandbox": true,
+        "transport": "websocket",
+        "allowActive": false,
+        "intents": 33554432,
+        "port": 0,
+        "path": "/qqbot",
+        "paths": {
+          "group": "/v2/groups/{group_openid}/messages",
+          "c2c": "/v2/users/{openid}/messages",
+          "guildChannel": "/channels/{channel_id}/messages",
+          "guildDm": "/dms/{guild_id}/messages"
+        }
+      }
+    ]
+  },
+  "wecomKf": {
+    "accounts": [
+      {
+        "id": "wecom-kf-main",
+        "corpId": "",
+        "corpSecret": "",
+        "token": "",
+        "encodingAesKey": "",
+        "openKfId": "",
+        "port": 8790,
+        "path": "/wecom-kf"
+      }
+    ]
+  },
+  "feishu": {
+    "accounts": [
+      {
+        "id": "feishu-main",
+        "appId": "",
+        "appSecret": "",
+        "encryptKey": "",
+        "verificationToken": "",
+        "mode": "ws",
+        "port": 8791,
+        "path": "/feishu"
+      }
+    ]
+  },
+  "wecom": {
+    "accounts": [
+      {
+        "id": "wecom-main",
+        "corpId": "",
+        "corpSecret": "",
+        "agentId": "",
+        "token": "",
+        "encodingAesKey": "",
+        "port": 8792,
+        "path": "/wecom"
+      }
+    ]
+  },
+  "wecomAibot": {
+    "accounts": [
+      {
+        "id": "wecom-aibot-main",
+        "botId": "",
+        "secret": "",
+        "wsUrl": "wss://openws.work.weixin.qq.com"
+      }
+    ]
+  },
+  "dingtalk": {
+    "accounts": [
+      {
+        "id": "dingtalk-main",
+        "clientId": "",
+        "clientSecret": "",
+        "robotCode": "",
+        "apiBase": ""
+      }
+    ]
+  },
+  "kook": {
+    "accounts": [
+      {
+        "id": "kook-main",
+        "token": "",
+        "baseUrl": "https://www.kookapp.cn"
+      }
+    ]
+  },
+  "taobaoMerchant": {
+    "accounts": [
+      {
+        "id": "taobao-merchant-main",
+        "appKey": "",
+        "appSecret": "",
+        "sessionKey": "",
+        "sellerNick": "",
+        "gateway": "https://eco.taobao.com/router/rest",
+        "signMethod": "md5",
+        "pollIntervalMs": 30000,
+        "lookbackMinutes": 60,
+        "overlapSeconds": 120
+      }
+    ]
+  },
+  "events": {
+    "retentionDays": 30
+  },
+  "server": {
+    "port": 8788,
+    "host": "127.0.0.1"
+  },
+  "mail": {
+    "driver": "console"
+  },
+  "auth": {
+    "tenantId": "default",
+    "sessionTtlMs": 604800000,
+    "resetTokenTtlMs": 3600000,
+    "resendCooldownMs": 60000,
+    "loginWindowMs": 900000,
+    "maxLoginFailures": 5,
+    "maxLoginFailuresPerIp": 20,
+    "minPasswordLength": 10,
+    "maxPasswordLength": 128,
+    "publicBaseUrl": "http://127.0.0.1:8788",
+    "cookie": {
+      "secure": false,
+      "sessionName": "allbot_session",
+      "csrfName": "allbot_csrf"
+    },
+    "captcha": {
+      "ttlMs": 300000,
+      "maxEntries": 1000,
+      "maxAttempts": 3
+    }
+  },
+  "storage": {
+    "path": "./allbot.db"
+  },
+  "messageLog": {
+    "backend": "sqlite",
+    "sqlite": {
+      "path": "./allbot.db"
+    },
+    "postgres": {
+      "url": "postgres://user:password@127.0.0.1:5432/allbot?sslmode=disable"
+    },
+    "contentMode": "summary",
+    "strict": false,
+    "retentionDays": 30,
+    "flushBatch": 50,
+    "flushIntervalMs": 250,
+    "maxBuffer": 1000
+  }
+}

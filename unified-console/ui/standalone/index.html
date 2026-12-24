@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sky智能客服</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <script>
+      document.cookie =
+        'cw_d_session_info=' +
+        encodeURIComponent(
+          JSON.stringify({
+            'access-token': 'preview',
+            'token-type': 'Bearer',
+            client: 'preview',
+            expiry: '9999999999',
+            uid: 'owner@example.com',
+          })
+        ) +
+        '; path=/';
+
+      window.chatwootConfig = {
+        hostURL: window.location.origin,
+        helpCenterURL: '',
+        fbAppId: 'none',
+        instagramAppId: 'none',
+        tiktokAppId: 'none',
+        googleOAuthClientId: '',
+        googleOAuthCallbackUrl: '',
+        allowedLoginMethods: ['email'],
+        fbApiVersion: '',
+        whatsappAppId: 'none',
+        whatsappConfigurationId: 'none',
+        whatsappApiVersion: '',
+        signupEnabled: 'false',
+        isEnterprise: 'true',
+        enterprisePlanName: 'enterprise',
+        isMfaEnabled: false,
+        enabledLanguages: [
+          {
+            value: 'zh_CN',
+            label: '简体中文',
+            name: '简体中文',
+            iso_639_1_code: 'zh',
+            is_rtl: false,
+          },
+        ],
+        helpUrls: {},
+        inboxEventsEnabled: 'false',
+        searchTimeRangeLimitDays: 90,
+        autoResolveMinMinutes: 1440,
+        selectedLocale: 'zh_CN',
+      };
+      window.globalConfig = {
+        INSTALLATION_NAME: 'Sky智能客服',
+        BRAND_NAME: 'Sky智能客服',
+        LOGO_THUMBNAIL: '/sky-logo.png',
+        IS_ENTERPRISE: 'true',
+        APP_VERSION: '0.1.0',
+        GIT_SHA: 'console-build',
+        DISPLAY_MANIFEST: false,
+      };
+      window.browserConfig = { browser_name: 'Chrome' };
+      window.errorLoggingConfig = '';
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <div
+        id="boot-fallback"
+        style="
+          font-family: system-ui, sans-serif;
+          color: #4b5563;
+          padding: 48px;
+          line-height: 1.8;
+        "
+      >
+        <strong>正在加载界面…</strong><br />
+        首次打开需要由开发服务器编译前端模块，通常 10–60 秒；<br />
+        如果这段文字一直不动，请把这里的报错内容反馈给维护者。
+      </div>
+    </div>
+    <script>
+      // 诊断用：把启动期错误直接显示出来，避免白屏无信息。
+      // 正常挂载后 Vue 会覆盖 #app，这些处理器随即失效。
+      function showBootError(message) {
+        var el = document.getElementById('boot-fallback');
+        if (!el) return;
+        el.style.color = '#b91c1c';
+        el.textContent = '界面加载失败：' + message;
+      }
+      window.addEventListener(
+        'error',
+        function (e) {
+          var detail =
+            (e && e.message) ||
+            (e && e.target && (e.target.src || e.target.href)) ||
+            '未知脚本错误';
+          showBootError(detail);
+        },
+        true
+      );
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e && e.reason;
+        showBootError((r && (r.message || String(r))) || '未处理的异步错误');
+      });
+    </script>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

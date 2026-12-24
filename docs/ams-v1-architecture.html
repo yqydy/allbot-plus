@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMS v1 · 统一消息协议架构</title>
+<style>
+  :root{
+    --paper:#f7f5f0;
+    --card:#fffdf9;
+    --ink:#1c1a16;
+    --ink-2:#3b3730;
+    --muted:#76705f;
+    --line:#e3ded3;
+    --line-strong:#cdc6b6;
+    --rust:#b8492a;
+    --rust-soft:#f7e8e1;
+    --teal:#2c6b5f;
+    --teal-soft:#e3efeb;
+    --ochre:#8a6a1f;
+    --ochre-soft:#f6eeda;
+    --violet:#5b4b8a;
+    --violet-soft:#ede9f6;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 44px 96px}
+  code,.mono{font-family:var(--mono)}
+
+  /* ---------- hero ---------- */
+  .hero{padding:76px 0 44px;border-bottom:1px solid var(--line-strong)}
+  .kicker{
+    font-family:var(--mono);font-size:12px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--rust);margin-bottom:22px;
+  }
+  h1{
+    margin:0 0 20px;font-size:clamp(30px,4.4vw,52px);line-height:1.18;
+    font-weight:800;letter-spacing:-.02em;
+  }
+  h1 em{font-style:normal;color:var(--rust)}
+  .lead{max-width:64ch;margin:0;color:var(--ink-2);font-size:17px}
+  .lead b{font-weight:700}
+  .meta-strip{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:1px;background:var(--line);border:1px solid var(--line);
+    border-radius:14px;overflow:hidden;margin-top:40px;
+  }
+  .meta-strip div{background:var(--card);padding:18px 20px}
+  .meta-strip b{
+    display:block;font-family:var(--mono);font-size:26px;font-weight:700;
+    line-height:1.1;color:var(--ink);
+  }
+  .meta-strip span{font-size:12.5px;color:var(--muted);letter-spacing:.02em}
+
+  /* ---------- sections ---------- */
+  .sec{padding:64px 0 8px;border-bottom:1px solid var(--line)}
+  .sec:last-of-type{border-bottom:0}
+  .sec-head{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;margin-bottom:30px}
+  .idx{
+    font-family:var(--mono);font-size:13px;color:var(--rust);
+    padding-top:9px;letter-spacing:.06em;
+  }
+  .sec-head h2{margin:0 0 6px;font-size:clamp(22px,2.4vw,30px);letter-spacing:-.015em;font-weight:750}
+  .sec-head p{margin:0;color:var(--muted);max-width:74ch}
+
+  /* ---------- rails ---------- */
+  .rails{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+  .rail{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:24px 24px 26px;
+  }
+  .rail[data-kind="in"]{border-top:3px solid var(--rust)}
+  .rail[data-kind="out"]{border-top:3px solid var(--teal)}
+  .rail-head{
+    display:flex;align-items:center;gap:9px;font-family:var(--mono);
+    font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:20px;
+  }
+  .rail[data-kind="in"] .rail-head{color:var(--rust)}
+  .rail[data-kind="out"] .rail-head{color:var(--teal)}
+  .rail-head::after{content:"";flex:1;height:1px;background:var(--line)}
+  .node{position:relative;padding:0 0 22px 0}
+  .node:last-child{padding-bottom:0}
+  .node::before{
+    content:"";position:absolute;left:13px;top:24px;bottom:0;width:2px;
+    border-radius:2px;background:#c9c1b1;
+  }
+  .node:last-child::before{display:none}
+  .node .n{
+    display:block;font-family:var(--mono);font-size:14px;font-weight:600;
+    padding-left:36px;position:relative;line-height:1.5;
+  }
+  .node .n::before{
+    content:"";position:absolute;left:9px;top:8px;width:9px;height:9px;
+    border-radius:50%;background:var(--paper);border:1.5px solid var(--line-strong);
+  }
+  .node.accent .n::before{border-color:var(--rust);background:var(--rust-soft)}
+  .rail[data-kind="out"] .node.accent .n::before{border-color:var(--teal);background:var(--teal-soft)}
+  .node .d{display:block;padding-left:36px;color:var(--muted);font-size:13px;margin-top:4px}
+  .node.end .n{font-weight:700}
+  .rail-note{
+    margin-top:18px;padding:12px 14px;border-radius:10px;font-size:13px;
+    background:var(--paper);color:var(--ink-2);border:1px dashed var(--line-strong);
+  }
+  .shared-core{
+    margin-top:20px;display:flex;align-items:center;gap:12px;
+    font-size:13px;color:var(--muted);
+  }
+  .shared-core .rule{flex:1;height:1px;background:var(--line-strong)}
+  .shared-core code{
+    background:var(--card);border:1px solid var(--line);padding:3px 9px;
+    border-radius:7px;font-size:12.5px;color:var(--ink-2);
+  }
+
+  /* ---------- message anatomy ---------- */
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin:-8px 0 20px;font-size:12.5px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .swatch{width:14px;height:14px;border-radius:4px;border:1.5px solid var(--line-strong);background:var(--card)}
+  .swatch.req{border-color:var(--rust);background:var(--rust-soft)}
+  .swatch.opt{border-style:dashed}
+  .swatch.in-only{border-color:var(--teal);background:var(--teal-soft)}
+
+  .msg{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  }
+  .msg-head{
+    display:flex;align-items:baseline;gap:14px;padding:16px 24px;
+    border-bottom:1px solid var(--line);background:#fbf9f4;
+  }
+  .msg-head b{font-family:var(--mono);font-size:14px}
+  .msg-head span{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .msg-body{padding:8px 24px 20px}
+  .group{padding:16px 0;border-bottom:1px dashed var(--line)}
+  .group:last-child{border-bottom:0}
+  .g-title{
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:10px;
+  }
+  .g-title b{color:var(--ink);font-weight:600;letter-spacing:.02em}
+  .fields{display:flex;flex-wrap:wrap;gap:7px}
+  .f{
+    font-family:var(--mono);font-size:12.5px;padding:4px 9px;border-radius:7px;
+    border:1.5px solid var(--rust);background:var(--rust-soft);color:#7d2f19;
+  }
+  .f.opt{border:1.5px dashed var(--line-strong);background:transparent;color:var(--ink-2)}
+  .f.in-only{border:1.5px solid var(--teal);background:var(--teal-soft);color:#1f5249}
+  .f .q{color:var(--muted)}
+  .sub{
+    border-left:2px solid var(--line-strong);padding:2px 0 2px 16px;margin:12px 0 2px;
+  }
+  .sub .g-title{margin-bottom:8px}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:10px}
+  .hint code{background:var(--paper);padding:1px 5px;border-radius:4px;font-size:12px}
+
+  /* ---------- segment grid ---------- */
+  .seg-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .seg{
+    background:var(--card);border:1px solid var(--line);border-radius:13px;
+    padding:14px 15px 15px;position:relative;overflow:hidden;
+  }
+  .seg::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--line-strong)}
+  .seg.text::before{background:var(--rust)}
+  .seg.interact::before{background:var(--ochre)}
+  .seg.media::before{background:var(--teal)}
+  .seg.struct::before{background:var(--violet)}
+  .seg.fallback::before{background:var(--ink-2)}
+  .seg b{font-family:var(--mono);font-size:14px;display:block;margin-bottom:2px}
+  .seg .tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .seg p{margin:8px 0 0;font-size:12.5px;color:var(--ink-2);font-family:var(--mono);line-height:1.55}
+  .seg p .muted{color:var(--muted)}
+  .seg.span-2{grid-column:span 2}
+
+  .derive{
+    margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:16px 20px;
+  }
+  .derive h3{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.02em}
+  .derive h3 code{color:var(--rust)}
+  .derive-chips{display:flex;flex-wrap:wrap;gap:8px;font-size:12.5px}
+  .derive-chips span{
+    font-family:var(--mono);background:var(--paper);border:1px solid var(--line);
+    border-radius:7px;padding:3px 9px;color:var(--ink-2);
+  }
+  .derive p{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+
+  /* ---------- media ---------- */
+  .media-flow{display:grid;grid-template-columns:180px 1fr;gap:18px;align-items:stretch}
+  .media-kind{
+    background:var(--teal-soft);border:1.5px solid var(--teal);border-radius:14px;
+    display:flex;flex-direction:column;justify-content:center;align-items:center;
+    padding:20px;text-align:center;
+  }
+  .media-kind b{font-family:var(--mono);font-size:18px;color:#1f5249}
+  .media-kind span{font-size:12px;color:var(--teal);margin-top:4px}
+  .media-sources{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .source{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;
+  }
+  .source b{font-family:var(--mono);font-size:13px;display:block}
+  .source span{display:block;font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5}
+  .rules{margin:18px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 24px}
+  .rules li{
+    position:relative;padding-left:18px;font-size:13px;color:var(--ink-2);line-height:1.6;
+  }
+  .rules li::before{
+    content:"";position:absolute;left:2px;top:9px;width:6px;height:6px;
+    border-radius:50%;background:var(--teal);
+  }
+  .rules li b{font-family:var(--mono);font-size:12.5px}
+
+  /* ---------- extension doors ---------- */
+  .doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .door{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 20px 22px;
+    display:flex;flex-direction:column;
+  }
+  .door .badge{
+    align-self:flex-start;font-family:var(--mono);font-size:11px;letter-spacing:.1em;
+    text-transform:uppercase;padding:3px 8px;border-radius:5px;margin-bottom:12px;
+  }
+  .door.d1 .badge{background:var(--violet-soft);color:var(--violet)}
+  .door.d2 .badge{background:var(--ochre-soft);color:var(--ochre)}
+  .door.d3 .badge{background:#ece9e3;color:var(--ink-2)}
+  .door h3{margin:0 0 4px;font-family:var(--mono);font-size:16px}
+  .door .use{font-size:13px;color:var(--muted);margin:0 0 14px}
+  .door ul{margin:0;padding-left:16px;font-size:13px;color:var(--ink-2)}
+  .door li{margin-bottom:6px}
+  .door code{font-size:12px;background:var(--paper);padding:1px 5px;border-radius:4px}
+  .door .foot{
+    margin-top:auto;padding-top:14px;font-size:12.5px;color:var(--muted);
+    border-top:1px dashed var(--line);
+  }
+
+  /* ---------- tolerance ---------- */
+  .tol{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .tol-panel{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;
+  }
+  .tol-panel.open{border-top:3px solid var(--teal)}
+  .tol-panel.strict{border-top:3px solid var(--rust)}
+  .tol-panel h3{margin:0 0 4px;font-size:16px}
+  .tol-panel .verdict{font-family:var(--mono);font-size:12px;letter-spacing:.06em;margin-bottom:14px}
+  .tol-panel.open .verdict{color:var(--teal)}
+  .tol-panel.strict .verdict{color:var(--rust)}
+  .tol-panel ul{margin:0;padding:0;list-style:none}
+  .tol-panel li{
+    padding:9px 0;border-bottom:1px dashed var(--line);font-size:13.5px;color:var(--ink-2);
+  }
+  .tol-panel li:last-child{border-bottom:0;padding-bottom:0}
+  .tol-panel li b{font-family:var(--mono);font-size:12.5px;color:var(--ink)}
+  .tol-panel li span{display:block;color:var(--muted);font-size:12.5px}
+
+  .matrix{
+    margin-top:22px;width:100%;border-collapse:collapse;background:var(--card);
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:13px;
+  }
+  .matrix th,.matrix td{padding:11px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  .matrix thead th{
+    font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted);background:#fbf9f4;font-weight:600;
+  }
+  .matrix tbody tr:last-child td{border-bottom:0}
+  .matrix td:first-child{font-family:var(--mono);font-size:12.5px;white-space:nowrap;color:var(--ink)}
+  .matrix td{color:var(--ink-2)}
+  .pill{
+    display:inline-block;font-family:var(--mono);font-size:11px;padding:1px 7px;
+    border-radius:5px;margin-right:6px;white-space:nowrap;
+  }
+  .pill.ok{background:var(--teal-soft);color:var(--teal)}
+  .pill.no{background:var(--rust-soft);color:var(--rust)}
+  .pill.warn{background:var(--ochre-soft);color:var(--ochre)}
+
+  /* ---------- footer ---------- */
+  .foot{
+    margin-top:56px;padding-top:26px;border-top:1px solid var(--line-strong);
+    display:grid;grid-template-columns:1.2fr 1fr;gap:28px;font-size:12.5px;color:var(--muted);
+  }
+  .foot b{display:block;color:var(--ink);font-size:12px;letter-spacing:.08em;
+    text-transform:uppercase;font-family:var(--mono);margin-bottom:8px}
+  .foot ul{margin:0;padding:0;list-style:none}
+  .foot li{margin-bottom:3px}
+  .foot code{font-size:12px;color:var(--ink-2)}
+
+  @media (max-width:960px){
+    .wrap{padding:0 26px 72px}
+    .rails,.tol{grid-template-columns:1fr}
+    .seg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .doors{grid-template-columns:1fr}
+    .media-flow{grid-template-columns:1fr}
+    .media-sources{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .rules{grid-template-columns:1fr}
+    .meta-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .foot{grid-template-columns:1fr}
+  }
+  @media (max-width:760px){
+    .matrix,.matrix tbody,.matrix tr,.matrix td{display:block;width:100%}
+    .matrix{border-radius:14px}
+    .matrix thead{display:none}
+    .matrix tr{border-bottom:1px solid var(--line);padding:6px 0}
+    .matrix tbody tr:last-child{border-bottom:0}
+    .matrix td{border-bottom:0;padding:5px 16px}
+    .matrix td:first-child{white-space:normal;font-weight:700;color:var(--ink)}
+    .matrix td:nth-child(2)::before,
+    .matrix td:nth-child(3)::before{
+      display:inline-block;font-family:var(--mono);font-size:10.5px;
+      letter-spacing:.08em;color:var(--muted);margin-right:8px;
+    }
+    .matrix td:nth-child(2)::before{content:"入站"}
+    .matrix td:nth-child(3)::before{content:"出站"}
+  }
+  @media (max-width:560px){
+    .seg-grid,.media-sources{grid-template-columns:1fr}
+    .seg.span-2{grid-column:span 1}
+    .sec-head{grid-template-columns:1fr;gap:2px}
+    .idx{padding-top:0}
+  }
+  @media print{
+    body{background:#fff}
+    .sec{break-inside:avoid}
+    .rail,.door,.seg,.msg,.tol-panel,.matrix{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="kicker">AllBot · AMS v1 · 统一消息协议</div>
+    <h1>平台字段留在适配器，<br>其余一切只看<em>这一层</em>。</h1>
+    <p class="lead">
+      平台报文经 <b>toUnified()</b> 变成 AMS Message，页面与机器人只消费 AMS；
+      页面发出的 AMS Outgoing 再经 <b>toPlatform()</b> 翻回平台报文。
+      适配器是唯一知道平台字段长什么样的一层。
+    </p>
+    <div class="meta-strip">
+      <div><b>1.0</b><span>protocolVersion</span></div>
+      <div><b>13</b><span>段类型 · 闭集</span></div>
+      <div><b>4</b><span>MediaRef 来源</span></div>
+      <div><b>0</b><span>协议内的渠道枚举</span></div>
+    </div>
+  </header>
+
+  <!-- 00 -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="idx">00</span>
+      <div>
+        <h2>一条消息的完整路径</h2>
+        <p>两条单向车道，共用同一个 AMS 对象和同一套 core 管道。入站宽容、出站严格。</p>
+      </div>
+    </div>
+
+    <div class="rails">
+      <div class="rail" data-kind="in">
+        <div class="rail-head">入站 · inbound</div>
+        <div class="node">
+          <span class="n">平台原始报文</span>
+          <span class="d">QQ / 企微 / 飞书 / 钉钉 / 闲鱼 / 抖音 … 每条渠道字段都不同</span>
+        </div>
+        <div class="node accent">
+          <span class="n">provider.toUnified()</span>
+          <span class="d">纯翻译：平台字段 → AMS 段。去重、重试、会话键、路由都不归这一层</span>
+        </div>
+        <div class="node">
+          <span class="n">normalizeAmsMessage()</span>
+          <span class="d">补 messageId / text / receivedAt；未知段转 unsupported；nativeId 缺失直接拒收</span>
+        </div>
+        <div class="node">
+          <span class="n">core 管道</span>
+          <span class="d">持久化去重 → 会话自然键 → 能力检查 → 总线</span>
+        </div>
+        <div class="node">
+          <span class="n">SQLite store</span>
+          <span class="d">messages · events · commands · outbox</span>
+        </div>
+        <div class="node">
+          <span class="n">REST + SSE</span>
+          <span class="d">data 字段就是同一个 AMS Message，不换格式</span>
+        </div>
+        <div class="node end">
+          <span class="n">页面收件箱</span>
+          <span class="d">按 segments 渲染；不认识的段显示 unsupported.summary，不隐藏整条消息</span>
+        </div>
+        <div class="rail-note">
+          入站宽容：媒体缺 mime / 尺寸 / 时长照收，未知段落成 <code>unsupported</code>，
+          缺 segments 时用 messageStr 兜底成单个 text 段。唯一的硬门槛是 <b>nativeId</b>。
+        </div>
+      </div>
+
+      <div class="rail" data-kind="out">
+        <div class="rail-head">出站 · outbound</div>
+        <div class="node">
+          <span class="n">页面 / 机器人</span>
+          <span class="d">只构造 AMS Outgoing：target + segments + fallbackPolicy + idempotencyKey</span>
+        </div>
+        <div class="node accent">
+          <span class="n">normalizeAmsOutgoing()</span>
+          <span class="d">结构校验；出站段里出现 unsupported ⇒ 直接拒绝</span>
+        </div>
+        <div class="node">
+          <span class="n">能力检查 + 降级</span>
+          <span class="d">reject / text / drop 三选一；每次改写都写进 transformations[]</span>
+        </div>
+        <div class="node">
+          <span class="n">Outbox worker</span>
+          <span class="d">幂等键、重试分类；结果未知进 unknown，不自动重发</span>
+        </div>
+        <div class="node">
+          <span class="n">provider.toPlatform()</span>
+          <span class="d">再翻回平台报文；遇到不认识的段返回 UNSUPPORTED_SEGMENT，不许静默丢弃</span>
+        </div>
+        <div class="node">
+          <span class="n">平台 API</span>
+          <span class="d">submitted ≠ delivered ≠ read；能拿到的回执才写回事件</span>
+        </div>
+        <div class="node end">
+          <span class="n">结果与回执</span>
+          <span class="d">没有回执能力的平台，deliveryStatus 恒为 unknown，不假装成功</span>
+        </div>
+        <div class="rail-note">
+          出站严格：出站媒体必须齐全（image/video 要宽高，audio/video 要时长，file 要文件名），
+          缺了就探测，探测失败按 fallbackPolicy 处理，不静默裁剪。
+        </div>
+      </div>
+    </div>
+
+    <div class="shared-core">
+      <span class="rule"></span>
+      <code>packages/core/ams.js</code> — 两条车道共用同一套归一化、校验、降级函数
+      <span class="rule"></span>
+    </div>
+  </section>
+
+  <!-- 01 -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="idx">01</span>
+      <div>
+        <h2>Message 的全部字段</h2>
+        <p>顶层只有信封字段；内容、会话、发送者各成结构。字段直接放对象上，不套 <code>data</code>。</p>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><i class="swatch req"></i>必填</span>
+      <span><i class="swatch opt"></i>可选</span>
+      <span><i class="swatch in-only"></i>仅入站可用</span>
+    </div>
+
+    <div class="msg">
+      <div class="msg-head">
+        <b>AMS Message</b>
+        <span>protocolVersion: "1.0"</span>
+      </div>
+      <div class="msg-body">
+
+        <div class="group">
+          <div class="g-title"><b>信封</b> · envelope</div>
+          <div class="fields">
+            <span class="f">protocolVersion</span>
+            <span class="f">messageId</span>
+            <span class="f">nativeId</span>
+            <span class="f">direction</span>
+            <span class="f">connectionId</span>
+            <span class="f">receivedAt</span>
+            <span class="f opt">occurredAt<span class="q">?</span></span>
+            <span class="f opt">editedAt<span class="q">?</span></span>
+          </div>
+          <div class="hint">
+            <code>nativeId</code> 是平台消息 ID，拿不到就拒收并计数，禁止编造。
+            <code>direction</code> ∈ <code>inbound / outbound / system / unknown</code>。
+            <code>connectionId</code> 形如 <code>providerId|accountId</code>，协议不解释它。
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="g-title"><b>conversation</b> · 会话身份是结构化自然键，不是单个 peer id</div>
+          <div class="fields">
+            <span class="f">conversationId</span>
+            <span class="f">kind</span>
+            <span class="f">nativeId</span>
+            <span class="f">threadId</span>
+            <span class="f opt">title<span class="q">?</span></span>
+          </div>
+          <div class="hint">
+            <code>kind</code> ∈ <code>dm / group</code>；频道、子频道用 <code>group + threadId</code> 表达。
+            <code>threadId</code> 无值必须是 <code>null</code>，不能省略成 undefined 或空串。
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="g-title"><b>sender</b> · 谁发的</div>
+          <div class="fields">
+            <span class="f">senderId</span>
+            <span class="f">isSelf</span>
+            <span class="f">type</span>
+            <span class="f opt">nativeId<span class="q">?</span></span>
+            <span class="f opt">name<span class="q">?</span></span>
+          </div>
+          <div class="hint">
+            <code>type</code> ∈ <code>user / bot / system / unknown</code>。
+            <code>isSelf</code> 能判定就必须显式给；不能只凭「发送者 ID 看起来不同」推断。
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="g-title"><b>内容</b> · segments 是事实源，text 只是确定性摘要</div>
+          <div class="fields">
+            <span class="f">segments[]</span>
+            <span class="f">text</span>
+          </div>
+          <div class="hint">
+            <code>text</code> 由 <code>deriveText(segments)</code> 生成（见 02 节），
+            供搜索 / 通知 / 日志使用；消费者不得用它重建富媒体。
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="g-title"><b>replyTo</b> · 消息级对象，不进段数组</div>
+          <div class="fields">
+            <span class="f opt">messageId<span class="q">?</span></span>
+            <span class="f opt">mode<span class="q">?</span></span>
+            <span class="f opt">nativeMessageId<span class="q">?</span></span>
+            <span class="f opt">fallbackText<span class="q">?</span></span>
+            <span class="f opt">expiresAt<span class="q">?</span></span>
+          </div>
+          <div class="hint">
+            <code>mode</code> ∈ <code>quote / thread / passive</code>；
+            <code>passive</code> 有平台时间窗口，过期返回 <code>REPLY_CONTEXT_EXPIRED</code>。
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="g-title"><b>扩展与审计</b> · 协议未规定字段的三个入口</div>
+          <div class="fields">
+            <span class="f opt">extensions<span class="q">?</span></span>
+            <span class="f opt">rawRef<span class="q">?</span></span>
+          </div>
+          <div class="hint">
+            <code>extensions</code> 键必须带命名空间、条目必须自描述（见 04 节）。
+            平台原文只进 <code>rawRef</code>，需独立权限与审计。
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="idx">02</span>
+      <div>
+        <h2>13 类消息段</h2>
+        <p>段类型是小闭集：平台专属内容走 <code>custom</code>，不无限扩张。每个段都可带 <code>type</code>、<code>id?</code>、<code>extensions?</code>。</p>
+      </div>
+    </div>
+
+    <div class="seg-grid">
+      <div class="seg text">
+        <span class="tag">正文</span><b>text</b>
+        <p><span class="muted">必填</span> text<br><span class="muted">可选</span> format: plain | markdown</p>
+      </div>
+      <div class="seg interact">
+        <span class="tag">互动</span><b>mention</b>
+        <p>userId? / nativeId? / name?<br><span class="muted">至少给一个</span></p>
+      </div>
+      <div class="seg interact">
+        <span class="tag">互动</span><b>mention_all</b>
+        <p>无字段<br><span class="muted">@所有人</span></p>
+      </div>
+      <div class="seg media">
+        <span class="tag">媒体</span><b>image</b>
+        <p>media；alt?；caption?<br><span class="muted">出站要宽高</span></p>
+      </div>
+      <div class="seg media">
+        <span class="tag">媒体</span><b>video</b>
+        <p>media；caption?；durationMs?<br><span class="muted">出站要宽高与时长</span></p>
+      </div>
+      <div class="seg media">
+        <span class="tag">媒体</span><b>audio</b>
+        <p>media；audioKind? voice|music<br>title?；durationMs?</p>
+      </div>
+      <div class="seg media">
+        <span class="tag">媒体</span><b>file</b>
+        <p>media；filename?；caption?<br><span class="muted">filename 至少一处</span></p>
+      </div>
+      <div class="seg media">
+        <span class="tag">媒体</span><b>sticker</b>
+        <p>kind: face | sticker | emoji<br>id?；media?；alt?</p>
+      </div>
+      <div class="seg struct">
+        <span class="tag">结构化</span><b>location</b>
+        <p>latitude；longitude<br>title?；address?</p>
+      </div>
+      <div class="seg struct">
+        <span class="tag">结构化</span><b>link</b>
+        <p>url；title?；description?<br>thumbnail?（MediaRef）</p>
+      </div>
+      <div class="seg struct span-2">
+        <span class="tag">结构化</span><b>card</b>
+        <p><span class="muted">必填</span> fallbackText<br>
+          blocks[] 只允许 text / fields / image / divider / link；actions[] 最多 10 项<br>
+          title?；subtitle?；theme?</p>
+      </div>
+      <div class="seg struct span-2">
+        <span class="tag">平台专属 · 扩展入口</span><b>custom</b>
+        <p><span class="muted">必填</span> platform；schema；description；payload；fallbackText<br>
+          visibility?: public | private · payload ≤ 32 KiB</p>
+      </div>
+      <div class="seg fallback span-2">
+        <span class="tag">兜底 · 仅入站</span><b>unsupported</b>
+        <p>nativeType；summary；rawRef?<br><span class="muted">未知段一律落到这里，出站永远不允许出现</span></p>
+      </div>
+    </div>
+
+    <div class="derive">
+      <h3><code>deriveText(segments)</code> → text 摘要规则</h3>
+      <div class="derive-chips">
+        <span>image → [图片]</span>
+        <span>video → [视频]</span>
+        <span>audio → [语音] / [音乐]</span>
+        <span>file → [文件: 名字]</span>
+        <span>sticker → [表情] 或 alt</span>
+        <span>location → [位置: 标题]</span>
+        <span>link → title 或 url</span>
+        <span>card / custom → fallbackText</span>
+        <span>unsupported → summary</span>
+      </div>
+      <p>同一个生成函数被所有 provider、store、页面共用；text 不允许包含平台原始 JSON 或 HTML。</p>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="idx">03</span>
+      <div>
+        <h2>MediaRef：kind 决定唯一来源</h2>
+        <p>URL、平台素材、上传托管、base64 只是来源不同，统一成一个引用对象。</p>
+      </div>
+    </div>
+
+    <div class="media-flow">
+      <div class="media-kind">
+        <b>kind</b>
+        <span>必须且只能选一个来源</span>
+      </div>
+      <div class="media-sources">
+        <div class="source"><b>url</b><span>公网 http(s)；可能过期、可能防盗链</span></div>
+        <div class="source"><b>native</b><span>平台素材 ID；必须带 connectionId</span></div>
+        <div class="source"><b>uploadId</b><span>AllBot 托管上传，发送时再转素材</span></div>
+        <div class="source"><b>data</b><span>base64；仅小文件 ≤ 256 KiB</span></div>
+      </div>
+    </div>
+
+    <ul class="rules">
+      <li><b>入站宽松</b>：mime / size / 宽高 / 时长 / 文件名允许缺失，缺了就留空，不臆造</li>
+      <li><b>出站严格</b>：发送前不知道就探测，探测失败返回 <code>MEDIA_UNRESOLVED</code></li>
+      <li><b>禁止</b> <code>file://</code>、本地绝对路径、内网地址</li>
+      <li><b>native</b> 绑定 connection，禁止把 A 账号的素材发给 B 账号</li>
+      <li>URL 与临时 native 带 <code>expiresAt</code>，过期必须重新上传或拒绝</li>
+      <li>落盘 / 缓存时补 <code>sha256</code>；URL 下载限制协议、大小、MIME、重定向（防 SSRF）</li>
+    </ul>
+  </section>
+
+  <!-- 04 -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="idx">04</span>
+      <div>
+        <h2>三个扩展入口，一个原则：必须自描述</h2>
+        <p>平台特有内容能进协议，但要写清是什么；core 不解释、不据此路由、不据此自动回复。</p>
+      </div>
+    </div>
+
+    <div class="doors">
+      <div class="door d1">
+        <span class="badge">按位置渲染</span>
+        <h3>custom 段</h3>
+        <p class="use">抖音商品卡、QQ ark、飞书 interactive 卡片</p>
+        <ul>
+          <li><code>platform</code> / <code>schema</code> / <code>description</code> / <code>fallbackText</code> 必填</li>
+          <li><code>schema</code> 命名 <code>platform.name.v1</code>，同语义变更必须升 major</li>
+          <li><code>payload</code> 自由 JSON，单段 ≤ 32 KiB</li>
+          <li>只有声明了同 <code>custom:&lt;schema&gt;</code> 能力的同平台 provider 能原样出站</li>
+          <li>跨平台默认降级为 <code>fallbackText</code>；reject 策略下直接拒绝</li>
+        </ul>
+        <div class="foot">参与段顺序 · 内容需要按顺序渲染时用它</div>
+      </div>
+
+      <div class="door d2">
+        <span class="badge">附加元数据</span>
+        <h3>extensions</h3>
+        <p class="use">消息级与段级都可用，不作为正文渲染</p>
+        <ul>
+          <li>键必须带命名空间：<code>providerId.name</code> 或 <code>x-vendor.name</code>，裸键拒绝</li>
+          <li>每个条目必须有中文 <code>description</code> 与 <code>value</code></li>
+          <li>单条 ≤ 32 KiB，整条消息 ≤ 128 KiB</li>
+          <li>core 原样落库、透传页面，不解释、不路由</li>
+          <li>跨平台默认不转发；<code>visibility=private</code> 不进导出与转发</li>
+          <li>未知键不是错误：忽略，但必须保留到存储</li>
+        </ul>
+        <div class="foot">不参与段顺序 · 只是「更多信息」时用它</div>
+      </div>
+
+      <div class="door d3">
+        <span class="badge">审计引用</span>
+        <h3>rawRef</h3>
+        <p class="use">平台原始报文、调试字段、凭据相关内容的唯一去处</p>
+        <ul>
+          <li>raw 不进公共对象；诊断时按引用取</li>
+          <li>写入前脱敏：token、Cookie、Authorization、带签名的临时 URL</li>
+          <li>读取需要独立权限与审计记录</li>
+          <li>禁止把凭据塞进 <code>extensions</code> 或 <code>custom.payload</code></li>
+        </ul>
+        <div class="foot">降低凭据泄漏与提示注入风险</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 -->
+  <section class="sec">
+    <div class="sec-head">
+      <span class="idx">05</span>
+      <div>
+        <h2>对未知渠道的包容性</h2>
+        <p>同一个问题分两层答：协议对象不枚举渠道，运行时注册表则要求渠道必须真实存在。</p>
+      </div>
+    </div>
+
+    <div class="tol">
+      <div class="tol-panel open">
+        <h3>协议层：开放</h3>
+        <div class="verdict">新渠道 = 新 provider，协议零改动</div>
+        <ul>
+          <li><b>没有渠道枚举</b><span>connectionId、source.channelId、custom.platform、扩展命名空间都是自由字符串</span></li>
+          <li><b>未知入站段 → unsupported</b><span>保留 nativeType 与 summary，整条消息照收</span></li>
+          <li><b>未知事件类型 → 跳过</b><span>记录后继续订阅，不中断 SSE</span></li>
+          <li><b>未知字段 → 忽略</b><span>同一 major 内只允许新增可选字段</span></li>
+          <li><b>未知扩展键 → 保留</b><span>不是错误，刷新后不能丢</span></li>
+          <li><b>未知 custom schema</b><span>同平台同 schema 才原样出站，其余降级或拒绝</span></li>
+        </ul>
+      </div>
+
+      <div class="tol-panel strict">
+        <h3>运行层：严格</h3>
+        <div class="verdict">不认识的东西不能悄悄发出去</div>
+        <ul>
+          <li><b>未注册渠道被拒</b><span>startChannel / send 返回「未知渠道」；planned 渠道返回「渠道未实现」</span></li>
+          <li><b>段类型是闭集</b><span>core 的 SEGMENT_TYPES 固定 13 项，新增段需要改 core 并补 conformance</span></li>
+          <li><b>未知出站段 → 拒绝</b><span>返回 UNSUPPORTED_SEGMENT，不允许静默降级</span></li>
+          <li><b>unsupported 永不出站</b><span>即使 fallbackPolicy=drop 也只能丢弃</span></li>
+          <li><b>major 版本不符</b><span>拒绝并返回支持的版本列表</span></li>
+          <li><b>nativeId 缺失</b><span>入站直接拒收并计数，不编造消息 ID</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <table class="matrix">
+      <thead>
+        <tr><th>遇到什么</th><th>入站</th><th>出站</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>未注册的渠道 id</td>
+          <td><span class="pill warn">不会出现</span>没有连接就没有消息</td>
+          <td><span class="pill no">拒绝</span>返回「未知渠道」</td>
+        </tr>
+        <tr>
+          <td>未知段类型</td>
+          <td><span class="pill ok">转 unsupported</span>保留 nativeType + summary</td>
+          <td><span class="pill no">拒绝</span>UNSUPPORTED_SEGMENT</td>
+        </tr>
+        <tr>
+          <td>未知事件类型</td>
+          <td><span class="pill ok">跳过</span>记录后继续订阅</td>
+          <td><span class="pill warn">不适用</span>服务端只产生已知事件</td>
+        </tr>
+        <tr>
+          <td>未知扩展键 / 未知字段</td>
+          <td><span class="pill ok">保留</span>忽略语义，落库透传</td>
+          <td><span class="pill ok">忽略</span>不参与平台映射</td>
+        </tr>
+        <tr>
+          <td>未知 custom schema</td>
+          <td><span class="pill ok">收下</span>按 fallbackText 展示</td>
+          <td><span class="pill no">降级或拒绝</span>只有同平台同 schema 可原样发</td>
+        </tr>
+        <tr>
+          <td>新渠道（已实现并注册）</td>
+          <td><span class="pill ok">正常收</span>协议与页面无需改动</td>
+          <td><span class="pill ok">正常发</span>通过能力声明与 conformance</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer class="foot">
+    <div>
+      <b>事实源</b>
+      <ul>
+        <li>协议规格 · <code>docs/ams-v1-protocol.md</code></li>
+        <li>JSON Schema · <code>docs/ams-v1/schema.json</code></li>
+        <li>逐渠道映射 · <code>docs/ams-v1-channel-mapping.md</code></li>
+        <li>归一化实现 · <code>packages/core/ams.js</code></li>
+      </ul>
+    </div>
+    <div>
+      <b>两条总规则</b>
+      <ul>
+        <li>入站宽容、出站严格：未知内容收得进来、标得清楚，但默认不发出去。</li>
+        <li>能判定就显式给：isSelf、direction、threadId=null 都不许靠推断或省略。</li>
+      </ul>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

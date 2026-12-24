@@ -1,0 +1,29 @@
+{
+  "protocolVersion": "1.0",
+  "messageId": "msg_01J0N4D5E6S7C8R9I0P1T2I3O",
+  "nativeId": "99886",
+  "direction": "inbound",
+  "connectionId": "conn_01J0D0U1Y2I3N4C5O6N7N8E9C",
+  "conversation": {
+    "conversationId": "conv_01J0D0U1Y2I3N4C5O6N7N8E9C",
+    "kind": "dm",
+    "nativeId": "0:1:123456:654321",
+    "threadId": null
+  },
+  "sender": {
+    "senderId": "contact_01J0D0U1Y2I3N4C5O6N7N8E9C",
+    "isSelf": false
+  },
+  "segments": [
+    { "type": "text", "text": "你好" }
+  ],
+  "text": "你好",
+  "receivedAt": "2026-11-13T10:00:00.120Z",
+  "extensions": {
+    "douyin.card": {
+      "value": {
+        "productId": "3600123456"
+      }
+    }
+  }
+}

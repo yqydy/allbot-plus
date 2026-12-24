@@ -1,0 +1,109 @@
+[project]
+name = "skybot-kit"
+version = "4.12.1"
+description = "Standalone, installable SkyBot kernel derived from LangBot 4.12.1 (Apache-2.0), with a thin launcher"
+readme = "README.md"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.11.5,<4.0"
+# Upstream `project.dependencies` minus the built-in message-platform channels
+# removed by the unified console (and their exclusive SDKs). The one import
+# missing upstream (`websocket-client`) stays at the end. See README.
+dependencies = [
+    "aiofiles>=24.1.0",
+    "aiohttp>=3.14.4",
+    "aioshutil>=1.5",
+    "aiosqlite>=0.21.0",
+    "anthropic>=0.51.0",
+    "argon2-cffi>=23.1.0",
+    "async-lru>=2.0.5",
+    "certifi>=2026.10.19",
+    "colorlog~=6.6.0",
+    "cryptography>=50.0.0",
+    "dashscope>=1.25.10",
+    "mcp>=1.30.0,<2.0.0",
+    "ollama>=0.4.8",
+    "openai>1.0.0",
+    "pillow>=13.0.0",
+    "psutil>=7.0.0",
+    "pydantic>2.0",
+    "pyjwt>=2.15.0",
+    "pyyaml>=6.0.2",
+    "qrcode>=7.4",
+    "quart>=0.20.0",
+    "quart-cors>=0.8.0",
+    "requests>=2.33.0",
+    "regex>=2026.1.15",
+    "alembic>=1.15.0",
+    "sqlalchemy[asyncio]>=2.0.40,<2.2",
+    "sqlmodel>=0.0.24",
+    "tiktoken>=0.9.0",
+    "urllib3>=2.8.0",
+    "websockets>=15.0.1",
+    "python-socks>=2.7.1",
+    "pip>=26.2.0",
+    "pypdf>=6.21.4,<7",
+    "python-docx>=1.1.0",
+    "chardet>=5.2.0",
+    "xxhash>=3.5.0",
+    "markdown>=3.6",
+    "beautifulsoup4>=4.12.3",
+    "ebooklib>=0.18",
+    "html2text>=2024.2.26",
+    "langchain>=1.3.9",
+    "langchain-core>=1.3.3",
+    "langsmith>=0.8.18",
+    "python-multipart>=0.0.32",
+    "Mako>=1.4.2",
+    "langchain-text-splitters>=1.1.2",
+    "sqlite-vec>=0.1.9",
+    "qdrant-client (>=1.15.1,<2.0.0)",
+    "langbot-plugin==0.7.33",
+    "asyncpg>=0.30.0",
+    "boto3>=1.35.0",
+    "pgvector>=0.4.1",
+    "botocore>=1.42.39",
+    "litellm>=1.108.3",
+    "pyasn1>=0.6.5",
+    "anyio>=4.14.2",
+    "oauthlib>=4.0.1",
+    "filelock>=4.2.1",
+    "webauthn>=3.0.0",
+    "httpx[socks]>=0.28.1",
+    # --- added during extraction: imported by the kernel but absent upstream ---
+    "websocket-client>=1.8.0",
+]
+keywords = ["bot", "agent", "telegram", "plugins", "wechat", "qq", "skybot"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Framework :: AsyncIO",
+    "Programming Language :: Python :: 3",
+    "Topic :: Communications :: Chat",
+]
+
+[project.optional-dependencies]
+audio = ["pilk>=0.1.0"]
+milvus = ["pymilvus>=2.6.4"]
+valkey = ["valkey-glide>=2.5.2,<3.0.0; sys_platform != 'win32'"]
+seekdb = [
+    "pyseekdb==1.4.1",
+    "pylibseekdb==1.4.1.post2; sys_platform == 'linux' or (sys_platform == 'darwin' and platform_machine == 'arm64')",
+]
+test = ["pytest>=8.0"]
+
+[project.scripts]
+skybot = "skybot_kit.cli:main"
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-data = { "skybot" = ["templates/**", "pkg/i18n/locales/*.json", "pkg/provider/modelmgr/requesters/*", "pkg/api/http/service/assistant_skill_catalog/**", "pkg/persistence/alembic/**"] }
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["skybot", "skybot.*", "skybot_kit", "skybot_kit.*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

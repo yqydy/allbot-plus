@@ -1,0 +1,37 @@
+{
+  "protocolVersion": "1.0",
+  "messageId": "msg_01J0B4D5M6E7D8I9A0T1W2O3S",
+  "nativeId": "99885",
+  "direction": "inbound",
+  "connectionId": "conn_01J0A1B2C3D4E5F6G7H8J9K0M",
+  "conversation": {
+    "conversationId": "conv_01J0A1B2C3D4E5F6G7H8J9K0M",
+    "kind": "dm",
+    "nativeId": "123456789",
+    "threadId": null
+  },
+  "sender": {
+    "senderId": "contact_01J0A1B2C3D4E5F6G7H8J9K0M",
+    "isSelf": false
+  },
+  "segments": [
+    {
+      "type": "image",
+      "media": {
+        "kind": "url",
+        "url": "https://example.com/a.png",
+        "native": {
+          "platform": "wecom",
+          "connectionId": "conn_01J0A1B2C3D4E5F6G7H8J9K0M",
+          "id": "media_id_xxx"
+        },
+        "mime": "image/png",
+        "size": 1024,
+        "width": 10,
+        "height": 10
+      }
+    }
+  ],
+  "text": "[图片]",
+  "receivedAt": "2026-11-13T10:00:00.120Z"
+}

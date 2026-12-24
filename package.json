@@ -1,0 +1,38 @@
+{
+  "name": "allbot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "自用的多渠道消息聚合底座",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "node --test --test-force-exit \"packages/**/tests/**/*.test.mjs\"",
+    "test:e2e": "node --test --test-force-exit --test-timeout=20000 packages/cli/tests/e2e.test.mjs",
+    "platforms": "node packages/cli/index.js platforms",
+    "doctor": "node packages/cli/index.js doctor",
+    "progress": "node scripts/channel-progress.mjs",
+    "setup:onebot": "node scripts/prepare-onebot-runtime.mjs",
+    "wxipad-gateway": "node scripts/wxipad-gateway.mjs start",
+    "wxipad-status": "node scripts/wxipad-gateway.mjs status",
+    "wxipad-stop": "node scripts/wxipad-gateway.mjs stop",
+    "weibo-login": "node scripts/weibo-web-login.mjs",
+    "wechat-selkies-setup": "node scripts/wechat-selkies-runtime.mjs prepare",
+    "wechat-selkies-status": "node scripts/wechat-selkies-runtime.mjs status",
+    "wechat-selkies-start": "node scripts/wechat-selkies-runtime.mjs start",
+    "wechat-selkies-stop": "node scripts/wechat-selkies-runtime.mjs stop",
+    "listen": "node packages/cli/index.js listen",
+    "send": "node packages/cli/index.js send",
+    "serve": "node packages/cli/index.js serve --config ./allbot.config.json --db ./allbot.db --port 8788",
+    "unified-console": "node unified-console/scripts/start-all.mjs",
+    "unified-console:health": "node unified-console/scripts/health.mjs",
+    "unified-console:stop": "node unified-console/scripts/stop-all.mjs",
+    "autostart:install": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-autostart.ps1",
+    "autostart:uninstall": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/uninstall-autostart.ps1"
+  }
+}

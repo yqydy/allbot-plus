@@ -1,0 +1,10 @@
+{
+  "name": "allbot-douyin-rpa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AllBot 抖音网页版发送兜底（Playwright + 系统 Chrome）",
+  "dependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

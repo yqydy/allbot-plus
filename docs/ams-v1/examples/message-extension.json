@@ -1,0 +1,41 @@
+{
+  "protocolVersion": "1.0",
+  "messageId": "msg_01J0E8X9T0E1N2S3I4O5N6S7X",
+  "nativeId": "99884",
+  "direction": "inbound",
+  "connectionId": "conn_01J0D0U1Y2I3N4C5O6N7N8E9C",
+  "conversation": {
+    "conversationId": "conv_01J0D0U1Y2I3N4C5O6N7N8E9C",
+    "kind": "dm",
+    "nativeId": "0:1:123456:654321",
+    "threadId": null
+  },
+  "sender": {
+    "senderId": "contact_01J0D0U1Y2I3N4C5O6N7N8E9C",
+    "nativeId": "654321",
+    "isSelf": false,
+    "type": "user"
+  },
+  "segments": [
+    { "type": "text", "text": "这个商品还有货吗" }
+  ],
+  "text": "这个商品还有货吗",
+  "replyTo": null,
+  "occurredAt": "2026-11-13T10:03:00.000Z",
+  "receivedAt": "2026-11-13T10:03:00.100Z",
+  "editedAt": null,
+  "extensions": {
+    "douyin.card": {
+      "description": "抖音商品卡片上下文：用户正在咨询的商品 ID、商品标题、卡片来源消息 ID",
+      "schema": "douyin.card.v1",
+      "value": {
+        "productId": "3600123456",
+        "title": "夏季连衣裙",
+        "sourceMessageId": "99880"
+      },
+      "fallbackText": "咨询商品：夏季连衣裙",
+      "visibility": "public"
+    }
+  },
+  "rawRef": null
+}

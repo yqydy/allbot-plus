@@ -1,0 +1,16 @@
+{
+  "error": {
+    "code": "UNSUPPORTED_CAPABILITY",
+    "category": "capability",
+    "message": "当前连接不支持发送 image 段",
+    "retryable": false,
+    "outcomeKnown": true,
+    "retryAfterMs": null,
+    "platformCode": null,
+    "traceId": "trace_01J0T1R2A3C4E5",
+    "details": {
+      "segmentType": "image",
+      "connectionId": "conn_01J0A1B2C3D4E5F6G7H8J9K0M"
+    }
+  }
+}

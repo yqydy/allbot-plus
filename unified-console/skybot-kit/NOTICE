@@ -1,0 +1,8 @@
+skybot-kit
+==========
+
+SkyBot kernel derived from LangBot v4.12.1 (Apache-2.0).
+This distribution includes code derived from LangBot
+(https://github.com/langbot-app/LangBot), licensed under the Apache License,
+Version 2.0 (see LICENSE). Upstream copyright and attribution notices are
+retained as required by the license.

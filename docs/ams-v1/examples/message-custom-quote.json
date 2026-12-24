@@ -1,0 +1,40 @@
+{
+  "protocolVersion": "1.0",
+  "messageId": "msg_01J1Q2U3O4T5E6X7A8M9P0L1E",
+  "nativeId": "cmd_01J1Q2U3O4T5E6X7A8M9P0L1E",
+  "direction": "outbound",
+  "connectionId": "conn_01J0A1B2C3D4E5F6G7H8J9K0N",
+  "conversation": {
+    "conversationId": "conv_01J0A1B2C3D4E5F6G7H8J9K0N",
+    "kind": "dm",
+    "nativeId": "wxid_friend",
+    "threadId": null
+  },
+  "sender": {
+    "senderId": "user_01J0O1W2N3E4R5A6C7C8O9U0N",
+    "name": "我",
+    "isSelf": true,
+    "type": "user"
+  },
+  "segments": [
+    {
+      "type": "custom",
+      "platform": "wecom",
+      "schema": "wecom.quote.v1",
+      "description": "引用消息：被引用消息的发送者与原文，用于在目标平台生成引用块",
+      "payload": {
+        "senderName": "张三",
+        "text": "之前那张订单截图"
+      },
+      "fallbackText": "「引用 张三」之前那张订单截图"
+    },
+    { "type": "text", "text": "收到，我核对一下" }
+  ],
+  "text": "「引用 张三」之前那张订单截图收到，我核对一下",
+  "replyTo": null,
+  "occurredAt": "2026-11-26T10:00:00.000Z",
+  "receivedAt": "2026-11-26T10:00:00.120Z",
+  "editedAt": null,
+  "extensions": {},
+  "rawRef": null
+}

@@ -1,0 +1,49 @@
+# 本机真实配置（含密钥，绝不入库）
+allbot.config.json
+
+# 本地 SQLite 数据库与 WAL（--db 可覆盖路径）
+allbot.db
+allbot.db-wal
+allbot.db-shm
+*.db.lock
+
+# 页面附件落盘的媒体目录（--media / ALLBOT_MEDIA_DIR 可覆盖）
+allbot.media/
+
+# 零依赖项目，仅防误装
+node_modules/
+
+# 内置 wxipad 网关的运行态（data/ 与 log/ 由网关自己生成）
+vendor/wxipad/data/*
+!vendor/wxipad/data/.gitkeep
+vendor/wxipad/log/*
+!vendor/wxipad/log/.gitkeep
+vendor/wxipad/redis/*.rdb
+vendor/wxipad/redis/*.aof
+
+# 运行日志（保留目录占位）
+logs/*
+!logs/.gitkeep
+
+# 测试结果与产物（保留目录占位）
+output/test-reports/*
+!output/test-reports/.gitkeep
+output/screenshots/*
+!output/screenshots/.gitkeep
+output/artifacts/*
+!output/artifacts/.gitkeep
+
+# 生成的渠道进度快照（实时面板产物，不入库）
+output/channel-progress.html
+
+# 临时文件（保留目录占位）
+temp/*
+!temp/.gitkeep
+
+# 操作系统与编辑器杂项
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,45 @@
+{
+  "protocolVersion": "1.0",
+  "messageId": "msg_01J0C4R5D6P7R8O9D0U1C2T3S",
+  "nativeId": "99883",
+  "direction": "inbound",
+  "connectionId": "conn_01J0D0U1Y2I3N4C5O6N7N8E9C",
+  "conversation": {
+    "conversationId": "conv_01J0D0U1Y2I3N4C5O6N7N8E9C",
+    "kind": "dm",
+    "nativeId": "0:1:123456:654321",
+    "threadId": null,
+    "title": "抖音客户"
+  },
+  "sender": {
+    "senderId": "contact_01J0D0U1Y2I3N4C5O6N7N8E9C",
+    "nativeId": "654321",
+    "name": "抖音客户",
+    "isSelf": false,
+    "type": "user"
+  },
+  "segments": [
+    {
+      "type": "custom",
+      "platform": "douyin",
+      "schema": "douyin.productCard.v1",
+      "description": "抖音商品卡片：商品 ID、标题、价格、封面图、跳转链接",
+      "payload": {
+        "productId": "3600123456",
+        "title": "夏季连衣裙",
+        "price": "99.00",
+        "cover": "https://example.com/cover.jpg",
+        "jumpUrl": "https://haohuo.jinritemai.com/example"
+      },
+      "fallbackText": "商品：夏季连衣裙 ￥99 https://haohuo.jinritemai.com/example",
+      "visibility": "public"
+    }
+  ],
+  "text": "商品：夏季连衣裙 ￥99 https://haohuo.jinritemai.com/example",
+  "replyTo": null,
+  "occurredAt": "2026-11-13T10:02:00.000Z",
+  "receivedAt": "2026-11-13T10:02:00.200Z",
+  "editedAt": null,
+  "extensions": {},
+  "rawRef": null
+}

@@ -1,0 +1,12 @@
+node_modules/
+ui/node_modules/
+ui/.vite-cache/
+.vite-cache/
+runtime/*
+!runtime/README.md
+logs/
+*.log
+ui/dist/
+ui/dist-standalone/
+# 渠道插件构建产物（scripts/build-channel-plugins.mjs 生成；含第三方依赖/大文件，不入库）
+channel-plugins/

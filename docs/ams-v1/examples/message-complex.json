@@ -1,0 +1,96 @@
+{
+  "protocolVersion": "1.0",
+  "messageId": "msg_01JCOMPLEXMESSAGE0000000001",
+  "nativeId": "99881",
+  "direction": "inbound",
+  "connectionId": "conn_01J0A1B2C3D4E5F6G7H8J9K0M",
+  "conversation": {
+    "conversationId": "conv_01J0A1B2C3D4E5F6G7H8J9K0M",
+    "kind": "group",
+    "nativeId": "7654321",
+    "threadId": null,
+    "title": "项目群"
+  },
+  "sender": {
+    "senderId": "contact_01J0R1C2H3M4E5D6I7A8G9E0S",
+    "nativeId": "22334455",
+    "name": "李四",
+    "isSelf": false,
+    "type": "user"
+  },
+  "segments": [
+    { "type": "mention", "userId": "user_01J0M3N5T6I7O8N9S0E1G2M3N", "name": "王五" },
+    { "type": "text", "text": " 麻烦确认下这个订单，附件和截图都在下面。" },
+    {
+      "type": "image",
+      "media": {
+        "kind": "url",
+        "url": "https://example.com/order.png",
+        "mime": "image/png",
+        "size": 183442,
+        "width": 720,
+        "height": 1280
+      },
+      "alt": "订单截图"
+    },
+    {
+      "type": "file",
+      "media": {
+        "kind": "url",
+        "url": "https://example.com/invoice.pdf",
+        "mime": "application/pdf",
+        "size": 524288,
+        "filename": "invoice.pdf"
+      },
+      "filename": "invoice.pdf"
+    },
+    { "type": "sticker", "kind": "sticker", "id": "sticker_123", "alt": "赞" },
+    {
+      "type": "card",
+      "title": "订单通知",
+      "subtitle": "订单 #123",
+      "theme": "default",
+      "blocks": [
+        { "type": "text", "text": "您的订单已发货", "format": "plain" },
+        { "type": "fields", "fields": [{ "label": "运单号", "value": "SF123" }] },
+        { "type": "link", "url": "https://example.com/order/123", "title": "查看订单" }
+      ],
+      "actions": [{ "id": "ack", "label": "知道了", "style": "primary", "value": "ack:123" }],
+      "fallbackText": "您的订单已发货，运单号 SF123。查看：https://example.com/order/123"
+    },
+    {
+      "type": "custom",
+      "platform": "douyin",
+      "schema": "douyin.productCard.v1",
+      "description": "抖音商品卡片：商品 ID、标题、价格、封面图、跳转链接",
+      "payload": {
+        "productId": "3600123456",
+        "title": "夏季连衣裙",
+        "price": "99.00",
+        "cover": "https://example.com/cover.jpg",
+        "jumpUrl": "https://haohuo.jinritemai.com/item/3600123456"
+      },
+      "fallbackText": "商品：夏季连衣裙 ￥99 https://haohuo.jinritemai.com/item/3600123456",
+      "visibility": "public"
+    }
+  ],
+  "text": "@王五 麻烦确认下这个订单，附件和截图都在下面。[图片][文件: invoice.pdf]赞您的订单已发货，运单号 SF123。查看：https://example.com/order/123商品：夏季连衣裙 ￥99 https://haohuo.jinritemai.com/item/3600123456",
+  "replyTo": {
+    "messageId": "msg_01J0R1C2H3M4E5D6I7A8G9E0T",
+    "nativeMessageId": "99880",
+    "mode": "quote",
+    "fallbackText": "> 张三：上一张订单截图"
+  },
+  "occurredAt": "2026-11-13T10:01:00.000Z",
+  "receivedAt": "2026-11-13T10:01:00.150Z",
+  "editedAt": null,
+  "extensions": {
+    "douyin.order": {
+      "description": "抖音订单卡片附带的订单编号，用于业务侧对账",
+      "schema": "douyin.order.v1",
+      "value": { "orderId": "A20261113001" },
+      "fallbackText": "订单号 A20261113001"
+    }
+  },
+  "rawRef": null
+}

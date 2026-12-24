@@ -1,0 +1,40 @@
+{
+  "protocolVersion": "1.0",
+  "idempotencyKey": "web:user_01J0U1S2E3R4:7b3e2a",
+  "target": {
+    "connectionId": "conn_01J0A1B2C3D4E5F6G7H8J9K0M",
+    "conversationId": "conv_01J0A1B2C3D4E5F6G7H8J9K0M"
+  },
+  "segments": [
+    { "type": "mention", "userId": "user_01J0M3N5T6I7O8N9S0E1G2M3N", "name": "王五" },
+    { "type": "text", "text": " 订单已发货" },
+    {
+      "type": "image",
+      "media": {
+        "kind": "uploadId",
+        "uploadId": "upl_01J0U1P2L3O4A5D6I7D8E9P0T",
+        "mime": "image/jpeg",
+        "size": 245760,
+        "width": 1280,
+        "height": 720,
+        "sha256": "9f2c1d3e4b5a69788796a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4"
+      },
+      "alt": "发货单"
+    },
+    {
+      "type": "file",
+      "media": {
+        "kind": "url",
+        "url": "https://example.com/invoice.pdf",
+        "mime": "application/pdf",
+        "size": 120345,
+        "filename": "invoice.pdf"
+      }
+    }
+  ],
+  "replyTo": {
+    "messageId": "msg_01J0R1C2H3M4E5D6I7A8G9E0S",
+    "mode": "quote"
+  },
+  "fallbackPolicy": "text"
+}

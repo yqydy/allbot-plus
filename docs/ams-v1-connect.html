@@ -1,0 +1,2600 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMS v1 通信方式 · AllBot</title>
+<style>
+  :root {
+    --bg: #f5f6fa;
+    --surface: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --accent: #4f46e5;
+    --accent-soft: #eef2ff;
+    --accent-line: #c7d2fe;
+    --sky: #0ea5e9;
+    --green: #047857;
+    --amber: #b45309;
+    --red: #b91c1c;
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    --topbar: 58px;
+    --sidebar: 264px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scrollbar-gutter: stable; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.7 var(--sans);
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font-family: var(--mono);
+    font-size: .9em;
+    background: #eef1f6;
+    color: #334155;
+    padding: .1em .35em;
+    border-radius: 4px;
+  }
+  pre {
+    margin: 12px 0;
+    padding: 16px 18px;
+    background: var(--code-bg);
+    color: var(--code-text);
+    border-radius: 10px;
+    overflow: auto;
+    font: 12.5px/1.65 var(--mono);
+    tab-size: 2;
+  }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+  h1, h2, h3, h4 { line-height: 1.35; color: #111827; }
+  h2, h3 { scroll-margin-top: calc(var(--topbar) + 14px); }
+  h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -.02em; }
+  h2 {
+    margin: 34px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    font-size: 21px;
+  }
+  h3 { margin: 24px 0 8px; font-size: 16.5px; }
+  p { margin: 10px 0; }
+  ul, ol { margin: 10px 0; padding-left: 22px; }
+  li { margin: 5px 0; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: var(--topbar);
+    padding: 0 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 1px 2px #0f172a0a;
+  }
+  .menu-btn {
+    display: none;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 800; letter-spacing: -.01em; }
+  .brand:hover { text-decoration: none; }
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 15px;
+  }
+  .brand small { color: var(--muted); font-weight: 600; margin-left: 2px; }
+  .top-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+  .pill {
+    padding: 3px 9px;
+    border: 1px solid var(--accent-line);
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 10px;
+    height: 34px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fafbfc;
+    color: var(--muted);
+  }
+  .search input {
+    width: 190px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: 13px var(--sans);
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: var(--sidebar) minmax(0, 1fr) 224px;
+    gap: 34px;
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 0 26px;
+  }
+  .sidebar {
+    position: sticky;
+    top: var(--topbar);
+    height: calc(100vh - var(--topbar));
+    overflow: auto;
+    padding: 24px 12px 36px 0;
+    border-right: 1px solid transparent;
+  }
+  .nav-group {
+    margin: 18px 0 6px;
+    padding-left: 10px;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .nav a {
+    display: block;
+    padding: 7px 10px;
+    border-left: 2px solid transparent;
+    border-radius: 0 7px 7px 0;
+    color: #4b5563;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .nav a:hover { background: #eef1f7; text-decoration: none; }
+  .nav a.active {
+    border-left-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .nav a[hidden] { display: none; }
+
+  main { min-width: 0; padding: 32px 0 60px; }
+  .page[hidden] { display: none; }
+  .lead { margin: 6px 0 0; color: #4b5563; font-size: 16px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 2px; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fafbfc;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .badge.ok { border-color: #b7e4cf; background: #ecfdf5; color: var(--green); }
+  .badge.info { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+  .badge.warn { border-color: #fde68a; background: #fffbeb; color: var(--amber); }
+
+  .note, .warn {
+    margin: 16px 0;
+    padding: 12px 15px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: 8px;
+    background: var(--surface);
+    color: #374151;
+  }
+  .note strong, .warn strong { color: #111827; }
+  .warn { border-left-color: #f59e0b; background: #fffdf5; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 16px 0; }
+  .card {
+    padding: 16px 17px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px #0f172a08;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .card code { font-size: 12.5px; }
+
+  .seg-group-block { margin: 20px 0; }
+  .seg-item {
+    margin: 10px 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .seg-item > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 15px;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 700;
+  }
+  .seg-item > summary::-webkit-details-marker { display: none; }
+  .seg-item > summary::before { content: "▸"; color: var(--muted); font-size: 12px; }
+  .seg-item[open] > summary::before { content: "▾"; }
+  .seg-item[open] > summary { border-bottom: 1px solid var(--line); background: #fafbff; }
+  .seg-body { padding: 4px 16px 16px; }
+  .seg-body h4 { margin: 15px 0 6px; font-size: 14px; color: #374151; }
+  .seg-tag {
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .seg-tag.both { background: var(--accent-soft); color: var(--accent); }
+  .seg-tag.inbound { background: #f0f9ff; color: #0369a1; }
+  .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+
+  .table-wrap { overflow-x: auto; margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); font-size: 13.5px; }
+  th, td { padding: 9px 11px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: #f8fafc; color: #374151; font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+  td:first-child { white-space: nowrap; }
+  tbody tr:hover { background: #fafbff; }
+
+  .method-tag {
+    display: inline-block;
+    min-width: 42px;
+    padding: 1px 7px;
+    border-radius: 5px;
+    font: 700 11.5px/1.6 var(--mono);
+    text-align: center;
+  }
+  .method-tag.post { background: #ecfdf5; color: var(--green); }
+  .method-tag.get { background: var(--accent-soft); color: var(--accent); }
+  .method-tag.delete { background: #fef2f2; color: var(--red); }
+  .method-tag.ws { background: #f0f9ff; color: #0369a1; }
+
+  .action-tabs {
+    margin: 14px 0 18px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .action-tablist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 6px;
+    border-bottom: 1px solid var(--line);
+    background: #f8fafc;
+  }
+  .action-tab {
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font: 700 13px var(--sans);
+    cursor: pointer;
+  }
+  .action-tab:hover { color: var(--text); background: #eef1f6; }
+  .action-tab[aria-selected="true"] {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent-line);
+  }
+  .action-panel { padding: 4px 16px 12px; }
+  .action-panel[hidden] { display: none; }
+  .action-panel > .table-wrap:first-child { margin-top: 10px; }
+
+  .json-tree {
+    margin-top: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fafbfc;
+    font: 12.5px/1.75 var(--mono);
+    overflow: auto;
+  }
+  .json-tree details { margin: 0; }
+  .json-tree summary {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    width: 100%;
+    padding: 1px 0;
+    list-style: none;
+    color: var(--text);
+    font-weight: 400;
+    cursor: pointer;
+  }
+  .json-tree summary::-webkit-details-marker { display: none; }
+  .json-tree summary::before {
+    content: "▸";
+    flex: none;
+    width: 12px;
+    color: var(--muted);
+    font-size: 11px;
+    transition: transform .12s;
+  }
+  .json-tree details[open] > summary::before { transform: rotate(90deg); }
+  .jt-children { margin-left: 15px; padding-left: 10px; border-left: 1px dashed var(--line); }
+  .jt-row { display: flex; align-items: baseline; gap: 5px; padding: 1px 0; }
+  .jt-row::before { content: ""; flex: none; width: 12px; }
+  .jt-key { color: var(--green); }
+  .jt-label { color: var(--amber); }
+  .jt-str { color: var(--amber); overflow-wrap: anywhere; }
+  .jt-num { color: #2f6d7a; }
+  .jt-bool { color: #6d5a8c; }
+  .jt-null { color: var(--muted); }
+  .jt-brace { color: var(--muted); }
+  .jt-meta { color: var(--muted); font-size: 11.5px; }
+  .jt-doc { margin-left: auto; padding-left: 12px; color: var(--muted); font-size: 11.5px; white-space: nowrap; flex: none; }
+  .jt-close { padding-left: 12px; color: var(--muted); }
+
+  .sequence {
+    margin: 16px 0 4px;
+    padding: 10px 8px 4px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    overflow-x: auto;
+  }
+  .sequence svg { display: block; width: 100%; min-width: 720px; height: auto; }
+  .actor-box { fill: #eef2ff; stroke: #c7d2fe; stroke-width: 1.2; }
+  .actor-text { fill: #312e81; font: 700 13px var(--sans); }
+  .lifeline { stroke: #cbd5e1; stroke-width: 1.2; stroke-dasharray: 5 5; }
+  .seq-label { fill: #334155; font: 12px var(--sans); paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+  .sequence-legend { display: flex; gap: 16px; padding: 0 10px 8px; color: var(--muted); font-size: 12px; }
+  .sequence-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sequence-legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--accent); }
+  .sequence-legend .return i { border-top: 2px dashed #94a3b8; }
+  .sequence-legend .event i { border-top: 2px solid var(--sky); }
+
+  .toc {
+    position: sticky;
+    top: calc(var(--topbar) + 22px);
+    max-height: calc(100vh - var(--topbar) - 44px);
+    overflow: auto;
+    padding-top: 32px;
+    font-size: 13px;
+  }
+  .toc-title { margin-bottom: 8px; color: var(--muted); font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .toc ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
+  .toc li a { display: block; padding: 5px 0 5px 12px; margin-left: -1px; border-left: 2px solid transparent; color: #6b7280; line-height: 1.45; }
+  .toc li a:hover { color: var(--accent); text-decoration: none; }
+  .toc li.depth-3 a { padding-left: 24px; font-size: 12.5px; }
+
+  .pager { display: flex; justify-content: space-between; gap: 14px; margin-top: 46px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .pager a {
+    display: block;
+    max-width: 48%;
+    padding: 12px 15px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+  }
+  .pager a:hover { border-color: var(--accent-line); text-decoration: none; }
+  .pager small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 700; }
+  .pager strong { display: block; margin-top: 2px; color: var(--accent); font-size: 14px; }
+  .pager .next { margin-left: auto; text-align: right; }
+
+  .overlay { display: none; }
+
+  @media (max-width: 1240px) {
+    .layout { grid-template-columns: var(--sidebar) minmax(0, 1fr); }
+    .toc { display: none; }
+  }
+  @media (max-width: 900px) {
+    .brand { white-space: nowrap; }
+    .brand small { display: none; }
+    .menu-btn { display: inline-grid; place-items: center; }
+    .layout { display: block; padding: 0 18px; }
+    .sidebar {
+      position: fixed;
+      top: var(--topbar);
+      left: 0;
+      z-index: 35;
+      width: 280px;
+      height: calc(100vh - var(--topbar));
+      padding: 18px 14px 40px;
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      transform: translateX(-102%);
+      transition: transform .18s ease;
+    }
+    body.nav-open .sidebar { transform: translateX(0); }
+    body.nav-open .overlay {
+      display: block;
+      position: fixed;
+      inset: var(--topbar) 0 0 0;
+      z-index: 30;
+      background: #0f172a55;
+    }
+    main { padding-top: 22px; }
+    h1 { font-size: 26px; }
+    h2 { font-size: 19px; }
+    .cards { grid-template-columns: 1fr; }
+    .search input { width: 130px; }
+    .pill { display: none; }
+    .pager { flex-direction: column; }
+    .pager a { max-width: none; }
+  }
+  @media print {
+    .topbar, .sidebar, .toc, .pager { display: none; }
+    .page[hidden] { display: block; }
+    .layout { display: block; padding: 0; }
+    main { padding: 0; }
+    pre { white-space: pre-wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-btn" id="menu-toggle" aria-label="打开导航" aria-expanded="false">☰</button>
+  <a class="brand" href="#overview">
+    <span class="brand-mark">A</span>
+    <span>AMS v1 <small>通信方式</small></span>
+  </a>
+  <div class="top-actions">
+    <span class="pill">AllBot · 协议 1.0</span>
+    <label class="search">
+      <span aria-hidden="true">⌕</span>
+      <input id="search" type="search" placeholder="搜索页面（回车跳转）" aria-label="搜索页面">
+    </label>
+  </div>
+</header>
+
+<div class="overlay" id="overlay"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav class="nav" aria-label="文档导航">
+      <div class="nav-group">概览</div>
+      <a href="#overview" data-page="overview">什么是 AMS</a>
+      <a href="#methods" data-page="methods">四种通信方式</a>
+
+      <div class="nav-group">通信方式</div>
+      <a href="#http" data-page="http">HTTP</a>
+      <a href="#webhook" data-page="webhook">HTTP Webhook</a>
+      <a href="#ws-forward" data-page="ws-forward">正向 WebSocket</a>
+      <a href="#ws-reverse" data-page="ws-reverse">反向 WebSocket</a>
+
+      <div class="nav-group">数据协议</div>
+      <a href="#message" data-page="message">Message 消息对象</a>
+      <a href="#reply" data-page="reply">Message.replyTo 回复与引用</a>
+      <a href="#outgoing" data-page="outgoing">Outgoing 出站命令</a>
+      <a href="#action-response" data-page="action-response">动作响应</a>
+
+      <div class="nav-group">接口定义</div>
+      <a href="#segment-types" data-page="segment-types">消息段</a>
+      <a href="#message-action" data-page="message-action">消息动作</a>
+      <a href="#extensions" data-page="extensions">扩展字段</a>
+    </nav>
+  </aside>
+
+  <main>
+    <noscript><p class="warn">本页使用 JavaScript 切换章节。请启用 JavaScript，或用 Chrome / Edge / Safari 等现代浏览器打开。</p></noscript>
+
+    <!-- 概览 -->
+    <article class="page" id="overview">
+      <h1>AMS v1 通信方式</h1>
+      <p class="lead">AMS（AllBot Message Standard）定义消息长什么样；通信方式定义消息如何进入和离开 AllBot。</p>
+      <div class="badges">
+        <span class="badge ok">协议 1.0</span>
+        <span class="badge info">传输无关</span>
+        <span class="badge">事实源：docs/ams-v1-protocol.md</span>
+      </div>
+
+      <div class="note">
+        <strong>适配器只做翻译。</strong> 平台报文进入适配器后立即变成 AMS Message；去重、重试、会话键、串行与路由都在 Core。切换通信方式不会改变 Message（含其 <code>replyTo</code> 字段）与 Outgoing 的数据形状。
+      </div>
+
+      <h2 id="overview-principles">三条阅读原则</h2>
+      <ul>
+        <li><strong>先看方向：</strong>谁发起连接、消息往哪边走，比协议名字更重要。</li>
+        <li><strong>再看鉴权：</strong>HTTP API 用登录会话与 CSRF；Webhook 与 WebSocket 用 token 或平台签名。</li>
+        <li><strong>最后看数据：</strong>所有方式最终都落到同一套 AMS Message 与 Outgoing。</li>
+      </ul>
+
+      <h2 id="overview-four">四种通信方式一览</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>方式</th><th>连接发起方</th><th>方向</th><th>典型实现</th><th>鉴权</th><th>状态</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><a href="#http">HTTP</a></td>
+              <td>应用 / 页面 / 脚本</td>
+              <td>请求 → 响应</td>
+              <td>Web 页面、机器人、脚本调用 AllBot HTTP API</td>
+              <td>登录会话 Cookie + CSRF</td>
+              <td><span class="badge ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td><a href="#webhook">HTTP Webhook</a></td>
+              <td>平台 / 外部系统</td>
+              <td>单向推送 + 可选回执</td>
+              <td><code>http</code> 渠道、OneBot <code>inbound.mode=http</code>、QQBot webhook、飞书 / 企微 / 公众号回调</td>
+              <td><code>x-allbot-token</code>、Bearer、平台签名</td>
+              <td><span class="badge ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td><a href="#ws-forward">正向 WebSocket</a></td>
+              <td>AllBot（客户端）</td>
+              <td>双向长连接</td>
+              <td>OneBot <code>ws</code>、飞书长连接、钉钉 Stream、QQBot 网关、微信 iPad 网关、企微智能机器人、拼多多、微博</td>
+              <td><code>accessToken</code> / 平台 token</td>
+              <td><span class="badge ok">已实现</span></td>
+            </tr>
+            <tr>
+              <td><a href="#ws-reverse">反向 WebSocket</a></td>
+              <td>平台 / 协议端</td>
+              <td>双向长连接</td>
+              <td>OneBot <code>inbound.mode=ws-server</code></td>
+              <td>Bearer 或 <code>?access_token=</code></td>
+              <td><span class="badge ok">已实现</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="overview-data">数据协议</h2>
+      <div class="cards">
+        <div class="card">
+          <h3>Message</h3>
+          <p>统一消息对象。入站、出站落库和系统事件共用同一形状；回复/引用在消息级 <code>replyTo</code>。</p>
+          <p><a href="#message">查看字段 →</a></p>
+        </div>
+        <div class="card">
+          <h3>Outgoing</h3>
+          <p>出站命令。包含目标、正文段、<code>replyTo</code>、幂等键与 <code>fallbackPolicy</code>。</p>
+          <p><a href="#outgoing">查看字段 →</a></p>
+        </div>
+        <div class="card">
+          <h3>Response</h3>
+          <p>动作响应。成功用 <code>ok: true</code>，失败用 <code>ok: false</code> 加稳定错误码；HTTP 状态码表达错误类别。</p>
+          <p><a href="#action-response">查看字段 →</a></p>
+        </div>
+      </div>
+
+      <h2 id="overview-more">接口定义</h2>
+      <ul>
+        <li><a href="#segment-types">消息段</a>：13 类入站段、12 类出站段与 MediaRef 媒体引用。</li>
+        <li><a href="#message-action">消息动作</a>：按动作名定义请求参数、响应数据、请求/响应示例与状态机。</li>
+        <li><a href="#extensions">扩展字段</a>：<code>custom</code> 段与 <code>extensions</code> 对象。</li>
+      </ul>
+
+      <h2 id="overview-naming">命名约定</h2>
+      <p>本页把<strong>平台 / 协议端视为实现端，AllBot 视为应用端</strong>。</p>
+      <ul>
+        <li><strong>正向 WebSocket：</strong>实现端提供 WebSocket 服务端，应用端（AllBot）主动连出。</li>
+        <li><strong>反向 WebSocket：</strong>实现端主动连入应用端（AllBot）监听的 WebSocket 服务端。</li>
+      </ul>
+      <p class="hint">这与「AllBot 连平台」和「平台连 AllBot」的直觉一致；阅读时以连接发起方为准即可。</p>
+    </article>
+
+    <!-- 四种方式 -->
+    <article class="page" id="methods" hidden>
+      <h1>四种通信方式</h1>
+      <p class="lead">同一套 AMS 数据协议可以由四种传输方式承载。选择哪一种，取决于谁发起连接、是否需要公网回调、以及平台提供什么能力。</p>
+
+      <h2 id="methods-compare">对比</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>维度</th><th>HTTP</th><th>HTTP Webhook</th><th>正向 WebSocket</th><th>反向 WebSocket</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>发起方</td><td>应用端</td><td>平台 / 外部系统</td><td>AllBot</td><td>平台 / 协议端</td></tr>
+            <tr><td>连接生命周期</td><td>一次请求</td><td>一次推送</td><td>长连接</td><td>长连接</td></tr>
+            <tr><td>实时性</td><td>按调用</td><td>平台事件驱动</td><td>高</td><td>高</td></tr>
+            <tr><td>是否需要公网</td><td>否（本地 / 内网）</td><td>AllBot 必须可被平台访问</td><td>否（AllBot 连出）</td><td>平台 / 协议端必须能访问 AllBot</td></tr>
+            <tr><td>典型用途</td><td>发送命令、查询收件箱</td><td>平台回调、外部系统接入</td><td>平台长连接、协议端 WS 服务</td><td>协议端主动连入 AllBot</td></tr>
+            <tr><td>AMS 数据</td><td>Outgoing → 命令结果</td><td>平台事件 → Message</td><td>事件帧 ↔ Outgoing</td><td>事件帧 ↔ Outgoing</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">四种方式可以同时启用。OneBot 账号可以在 <code>inbound.mode</code> 中选择 <code>ws</code>、<code>http</code> 或 <code>ws-server</code>；不同账号互不影响。</div>
+    </article>
+
+    <!-- HTTP -->
+    <article class="page" id="http" hidden>
+      <h1>HTTP</h1>
+      <p class="lead">应用端主动调用 AllBot 的 HTTP API，用请求 / 响应交换动作：应用端发起调用，AllBot 返回动作响应。</p>
+      <div class="badges">
+        <span class="badge ok">已实现</span>
+        <span class="badge info">鉴权：会话 + CSRF</span>
+        <span class="badge">适用：Web / 脚本 / 机器人</span>
+      </div>
+
+      <h2 id="http-when">适用场景</h2>
+      <ul>
+        <li>页面或脚本需要主动发送消息，并立即拿到 <code>commandId</code> / <code>messageId</code>。</li>
+        <li>需要查询收件箱、渠道状态或上传媒体。</li>
+        <li>不需要平台回调；AllBot 与调用方在同一台机器或同一内网。</li>
+      </ul>
+
+      <h2 id="http-config">建议配置项</h2>
+      <p>HTTP 服务由 <code>serve</code> 启动，默认监听 <code>127.0.0.1:8788</code>：</p>
+      <pre><code>node packages/cli/index.js serve --config ./allbot.config.json --db ./allbot.db --port 8788</code></pre>
+      <p>当前 HTTP API <strong>没有独立的 Bearer Token</strong>，面向已登录的 Web 会话。外部系统接入优先使用 <a href="#webhook">HTTP Webhook</a> 渠道或 <a href="#ws-reverse">反向 WebSocket</a>。</p>
+
+      <h2 id="http-auth">鉴权</h2>
+      <ul>
+        <li><strong>同源校验：</strong>浏览器请求的 <code>Origin</code> 必须属于当前服务地址。</li>
+        <li><strong>登录会话：</strong>请求必须携带有效的会话 Cookie。</li>
+        <li><strong>CSRF：</strong><code>POST</code> 请求必须带 <code>x-csrf-token</code>。</li>
+        <li>未登录返回 <code>401 UNAUTHENTICATED</code>；跨源或缺少 CSRF 返回 <code>403 FORBIDDEN</code>。</li>
+      </ul>
+
+      <h2 id="http-request">请求</h2>
+      <p>发送消息使用 <code>POST /api/messages</code>，请求体是 AMS Outgoing：</p>
+      <pre><code>{
+  "protocolVersion": "1.0",
+  "idempotencyKey": "web:user_01J:6f2c...",
+  "target": {
+    "connectionId": "conn_01J...",
+    "conversationId": "conv_01J..."
+  },
+  "segments": [
+    { "type": "text", "text": "收到" }
+  ],
+  "replyTo": { "messageId": "msg_01J...", "mode": "quote" },
+  "fallbackPolicy": "reject"
+}</code></pre>
+
+      <h2 id="http-response">响应</h2>
+      <p>受理成功返回 <code>202 Accepted</code>，发送在 Outbox 中异步执行：</p>
+      <pre><code>{
+  "ok": true,
+  "commandId": "cmd_01J...",
+  "messageId": "msg_01J..."
+}</code></pre>
+      <ul>
+        <li>同一 <code>idempotencyKey</code> 重放同一意图：返回原 <code>commandId</code> / <code>messageId</code>，并带 <code>"replay": true</code>。</li>
+        <li>同键但意图不同：返回 <code>409 IDEMPOTENCY_CONFLICT</code>。</li>
+        <li><code>202</code> 只表示命令已被受理，不代表平台已发送；后续状态看 <code>command.status</code> 事件。</li>
+      </ul>
+
+      <h2 id="http-endpoints">常用端点</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>端点</th><th>方法</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td><code>/api/messages</code></td><td><span class="method-tag post">POST</span></td><td>提交 Outgoing，返回命令与消息 ID</td></tr>
+            <tr><td><code>/api/inbox</code></td><td><span class="method-tag get">GET</span></td><td>读取会话与消息列表</td></tr>
+            <tr><td><code>/api/events</code></td><td><span class="method-tag get">GET</span></td><td>SSE 事件流</td></tr>
+            <tr><td><code>/api/channels</code></td><td><span class="method-tag get">GET</span></td><td>渠道与连接状态</td></tr>
+            <tr><td><code>/api/uploads</code></td><td><span class="method-tag post">POST</span></td><td>上传出站媒体</td></tr>
+            <tr><td><code>/api/messages/:id/media/:index</code></td><td><span class="method-tag get">GET</span></td><td>取回 native 媒体字节</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="http-flow">消息流向</h2>
+      <div class="sequence" data-sequence="http"></div>
+      <div class="sequence-legend">
+        <span class="call"><i></i>请求 / 动作</span>
+        <span class="return"><i></i>返回</span>
+        <span class="event"><i></i>事件推送</span>
+      </div>
+
+      <h2 id="http-errors">错误</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>HTTP</th><th>错误码</th><th>场景</th></tr></thead>
+          <tbody>
+            <tr><td><code>400</code></td><td><code>INVALID_REQUEST</code></td><td>参数、结构或校验失败</td></tr>
+            <tr><td><code>401</code></td><td><code>UNAUTHENTICATED</code></td><td>未登录或会话过期</td></tr>
+            <tr><td><code>403</code></td><td><code>FORBIDDEN</code></td><td>跨源、缺少 CSRF 或越权</td></tr>
+            <tr><td><code>409</code></td><td><code>IDEMPOTENCY_CONFLICT</code></td><td>同一幂等键对应不同意图</td></tr>
+            <tr><td><code>415</code></td><td><code>UNSUPPORTED_MEDIA_TYPE</code></td><td>Content-Type 不是 <code>application/json</code></td></tr>
+            <tr><td><code>500</code></td><td><code>INTERNAL</code></td><td>未分类内部错误</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="http-ams">与 AMS 的映射</h2>
+      <ul>
+        <li>请求体 = AMS <strong>Outgoing</strong>；受理后生成 <code>commandId</code> 与本地 <code>messageId</code>。</li>
+        <li>SSE 先发 <code>message.created</code>（<code>delivery.status = queued</code>），随后发 <code>command.status</code>。</li>
+        <li><code>submitted</code> 只表示平台接受；<code>delivered</code> ≠ <code>read</code>，平台无回执时状态恒为 <code>unknown</code>。</li>
+      </ul>
+    </article>
+
+    <!-- HTTP Webhook -->
+    <article class="page" id="webhook" hidden>
+      <h1>HTTP Webhook</h1>
+      <p class="lead">平台或外部系统主动向 AllBot 的 HTTP 端点 POST 事件，AllBot 接收后转成 AMS 消息。</p>
+      <div class="badges">
+        <span class="badge ok">已实现</span>
+        <span class="badge info">鉴权：token / 平台签名</span>
+        <span class="badge">适用：平台回调 / 外部系统</span>
+      </div>
+
+      <h2 id="webhook-when">适用场景</h2>
+      <ul>
+        <li>平台只提供 Webhook 回调，不能长连接或轮询。</li>
+        <li>外部系统（订单、工单、告警）希望把事件推入统一收件箱。</li>
+        <li>AllBot 可以被平台访问；或者双方在同一内网。</li>
+      </ul>
+
+      <h2 id="webhook-config">建议配置项</h2>
+      <p>通用 <code>http</code> 渠道让 AllBot 自己监听一个入站端点：</p>
+      <pre><code>{
+  "http": {
+    "accounts": [
+      {
+        "id": "local",
+        "port": 8787,
+        "path": "/inbound",
+        "token": "可选，自定义",
+        "replyUrl": "http://127.0.0.1:8788/reply"
+      }
+    ]
+  }
+}</code></pre>
+      <p>OneBot 账号也可以把入站模式切到 HTTP POST：</p>
+      <pre><code>"inbound": {
+  "mode": "http",
+  "host": "127.0.0.1",
+  "port": 8796,
+  "path": "/onebot",
+  "token": ""
+}</code></pre>
+      <p>其他回调型渠道包括 QQBot <code>transport: "webhook"</code>、飞书、企业微信、公众号等；签名与解密由对应 provider 负责。</p>
+
+      <h2 id="webhook-auth">鉴权</h2>
+      <ul>
+        <li>通用 HTTP：请求头 <code>x-allbot-token</code> 或 <code>?token=</code>；<code>token</code> 留空时不校验，仅建议本机使用。</li>
+        <li>OneBot：<code>Authorization: Bearer &lt;token&gt;</code> 或 <code>?access_token=&lt;token&gt;</code>。</li>
+        <li>平台回调：飞书、企微、钉钉等由 provider 校验签名 / 解密；不要把 <code>x-allbot-token</code> 当作平台签名。</li>
+      </ul>
+
+      <h2 id="webhook-inbound">入站格式</h2>
+      <p>通用 HTTP 端点接受简写与结构化 AMS 两种形式。简写：</p>
+      <pre><code>{
+  "messageId": "demo-1",
+  "conversationId": "peer-1",
+  "sender": { "id": "user-1", "name": "张三" },
+  "text": "你好"
+}</code></pre>
+      <p>结构化入站直接使用 AMS 字段，可带 <code>replyTo</code>、<code>extensions</code> 与多段正文：</p>
+      <pre><code>{
+  "nativeId": "order-message-1",
+  "conversation": { "nativeId": "customer-7", "kind": "dm" },
+  "sender": { "nativeId": "customer-7", "name": "客户 7" },
+  "segments": [
+    { "type": "text", "text": "订单发货了吗？" }
+  ],
+  "extensions": {
+    "x-acme.order-id": {
+      "description": "订单系统的订单编号",
+      "value": "ACME-42"
+    }
+  }
+}</code></pre>
+      <p>群聊使用 <code>conversationId: "group:&lt;id&gt;"</code> 或 <code>messageType: "group"</code>；平台消息 ID 放在 <code>nativeId</code>，会话 ID 放在 <code>conversation.nativeId</code>。</p>
+
+      <h2 id="webhook-reply">出站投递（replyUrl）</h2>
+      <p>配置了 <code>replyUrl</code> 时，AllBot 会把 Outbox 中的出站消息 POST 到该地址。这是投递格式，不是另一种“回复消息”类型；引用关系仍由消息内的 <code>replyTo</code> 字段表达：</p>
+      <pre><code>{
+  "channelId": "http",
+  "protocolVersion": "1.0",
+  "commandId": "cmd_01J...",
+  "idempotencyKey": "web:user_01J:6f2c...",
+  "conversationId": "peer-1",
+  "text": "回复内容",
+  "segments": [{ "type": "text", "text": "回复内容" }],
+  "replyTo": { "messageId": "msg_01J...", "mode": "quote" }
+}</code></pre>
+      <p>对端可用 <code>commandId</code> 去重，并在响应 JSON 中用 <code>messageId</code> 返回平台消息 ID；省略 <code>platform</code> 时用渠道 ID 匹配 <code>custom.platform</code>。</p>
+
+      <h2 id="webhook-flow">消息流向</h2>
+      <div class="sequence" data-sequence="webhook"></div>
+      <div class="sequence-legend">
+        <span class="call"><i></i>请求 / 动作</span>
+        <span class="return"><i></i>返回</span>
+        <span class="event"><i></i>事件推送</span>
+      </div>
+
+      <h2 id="webhook-status">状态码</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>HTTP</th><th>含义</th><th>场景</th></tr></thead>
+          <tbody>
+            <tr><td><code>204</code></td><td>成功</td><td>OneBot HTTP 入站成功</td></tr>
+            <tr><td><code>400</code></td><td>格式错误</td><td>非 JSON 或字段无法解析</td></tr>
+            <tr><td><code>401</code></td><td>鉴权失败</td><td>token 缺失或不匹配</td></tr>
+            <tr><td><code>422</code></td><td>校验失败</td><td>结构合法但 AMS 校验不通过</td></tr>
+            <tr><td><code>503</code></td><td>暂时不可用</td><td>存储失败或依赖不可用</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="webhook-ams">与 AMS 的映射</h2>
+      <ul>
+        <li>平台事件 → AMS <strong>Message</strong>（<code>direction = inbound</code>）；<code>nativeId</code>、<code>conversation.nativeId</code> 必须能定位消息与会话。</li>
+        <li>平台只给引用内容、不给消息 ID 时用 <code>&lt;provider&gt;.quote.v1</code> custom 段，不伪造 <code>replyTo</code>。</li>
+        <li>重复提交返回成功；格式或校验错误返回 <code>400</code> / <code>422</code>；存储失败返回 <code>503</code>。</li>
+      </ul>
+    </article>
+
+    <!-- 正向 WebSocket -->
+    <article class="page" id="ws-forward" hidden>
+      <h1>正向 WebSocket</h1>
+      <p class="lead">平台 / 协议端提供 WebSocket 服务端，AllBot 作为客户端主动连出。</p>
+      <div class="badges">
+        <span class="badge ok">已实现</span>
+        <span class="badge info">鉴权：token</span>
+        <span class="badge">适用：平台长连接</span>
+      </div>
+
+      <h2 id="forward-when">适用场景</h2>
+      <ul>
+        <li>平台只提供长连接（如飞书长连接、钉钉 Stream、QQBot 网关、微信 iPad 网关）。</li>
+        <li>不需要公网回调；AllBot 能连到平台地址即可。</li>
+        <li>需要实时事件，且平台支持 WebSocket。</li>
+      </ul>
+
+      <h2 id="forward-config">建议配置项</h2>
+      <p>OneBot 默认 <code>inbound.mode = "ws"</code>，AllBot 连协议端的 WebSocket Server：</p>
+      <pre><code>{
+  "onebot": {
+    "accounts": [
+      {
+        "id": "qq-main",
+        "version": 11,
+        "wsUrl": "ws://127.0.0.1:3001",
+        "httpUrl": "http://127.0.0.1:3000",
+        "accessToken": ""
+      }
+    ]
+  }
+}</code></pre>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>渠道</th><th>连接方式</th><th>入站</th><th>出站</th></tr></thead>
+          <tbody>
+            <tr><td><code>onebot</code></td><td>AllBot 连 <code>wsUrl</code></td><td>OneBot 11/12 事件</td><td>都走 <code>httpUrl</code>：11 用 <code>send_*</code>，12 用 <code>send_message</code></td></tr>
+            <tr><td><code>feishu</code></td><td>飞书长连接</td><td>消息事件</td><td>飞书 OpenAPI</td></tr>
+            <tr><td><code>dingtalk</code></td><td>Stream 模式</td><td>消息回调</td><td><code>sessionWebhook</code> / OpenAPI</td></tr>
+            <tr><td><code>qqbot</code></td><td>网关 WebSocket</td><td>网关事件</td><td>QQ OpenAPI</td></tr>
+            <tr><td><code>wechat_ipad</code></td><td>连 iPad 网关</td><td>网关 WebSocket</td><td>网关 HTTP / WS</td></tr>
+            <tr><td><code>wecom_aibot</code></td><td>企微官方 WS</td><td>长连接事件</td><td>同连接</td></tr>
+            <tr><td><code>weibo</code></td><td>平台 WS</td><td>平台事件</td><td>平台 API</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="forward-auth">鉴权</h2>
+      <ul>
+        <li>OneBot：<code>accessToken</code> 通过 <code>Authorization: Bearer &lt;token&gt;</code> 或 <code>?access_token=&lt;token&gt;</code> 提交；协议端与 AllBot 必须一致。</li>
+        <li>其他平台：使用各自的 App ID / Secret / token；由 provider 管理刷新与续期。</li>
+        <li>token 不写入日志、不进入 AMS 公共对象。</li>
+      </ul>
+
+      <h2 id="forward-events">事件</h2>
+      <ul>
+        <li>WS 文本帧是 JSON；OneBot 11 识别 <code>post_type = message</code> / <code>message_sent</code>，OneBot 12 识别 <code>type = message</code>。</li>
+        <li>适配器把平台事件翻译成 AMS Message，再交给 Core 去重、入库并推 SSE。</li>
+        <li>心跳、重连与退避由 provider 负责；连接状态通过 <code>connection.status</code> 事件上报。</li>
+        <li><code>wecom_aibot</code> 官方没有入站 ACK 与断线重放，掉线期间的消息可能缺失。</li>
+      </ul>
+
+      <h2 id="forward-actions">动作（出站）</h2>
+      <ul>
+        <li>OneBot 11/12 当前都通过 <code>httpUrl</code> 调用动作接口：11 用 <code>send_*</code>，12 用 <code>send_message</code>；WS 只用于入站事件。</li>
+        <li>其他平台：按 provider 声明的能力选择 HTTP API 或同连接发送；Core 先做能力检查与 <code>fallbackPolicy</code>。</li>
+      </ul>
+
+      <h2 id="forward-flow">消息流向</h2>
+      <div class="sequence" data-sequence="forward"></div>
+      <div class="sequence-legend">
+        <span class="call"><i></i>请求 / 动作</span>
+        <span class="return"><i></i>返回</span>
+        <span class="event"><i></i>事件推送</span>
+      </div>
+
+      <h2 id="forward-errors">错误与重连</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>情况</th><th>表现</th><th>处理</th></tr></thead>
+          <tbody>
+            <tr><td>握手鉴权失败</td><td>连接被拒绝 / 401</td><td>检查 token 与平台配置；不自动重试错误 token</td></tr>
+            <tr><td>连接断开</td><td>WS close</td><td>provider 按退避重连；连接状态上报</td></tr>
+            <tr><td>心跳超时</td><td>无 pong / 超时</td><td>主动断开并重连</td></tr>
+            <tr><td>出站限流</td><td>平台错误码</td><td><code>RATE_LIMITED</code>，按 <code>retryAfterMs</code> 退避</td></tr>
+            <tr><td>风控</td><td>平台风控码</td><td><code>RISK_CONTROL</code>，不连续重试</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="forward-ams">与 AMS 的映射</h2>
+      <ul>
+        <li>WS 事件 → AMS Message；平台消息 ID 写入 <code>nativeId</code>，会话 ID 写入 <code>conversation.nativeId</code>。</li>
+        <li>引用/回复按平台能力映射到 <code>replyTo</code>（<code>quote</code> / <code>thread</code> / <code>passive</code>）。</li>
+        <li>出站前查 <code>capabilities.reply</code>；不支持时按 <code>fallbackPolicy</code> 降级，不静默丢弃。</li>
+      </ul>
+    </article>
+
+    <!-- 反向 WebSocket -->
+    <article class="page" id="ws-reverse" hidden>
+      <h1>反向 WebSocket</h1>
+      <p class="lead">AllBot 监听 WebSocket 服务端，平台 / 协议端主动连入。AllBot 的 OneBot 账号使用 <code>inbound.mode: "ws-server"</code>。</p>
+      <div class="badges">
+        <span class="badge ok">已实现</span>
+        <span class="badge info">鉴权：Bearer / access_token</span>
+        <span class="badge">适用：协议端主动连入</span>
+      </div>
+
+      <h2 id="reverse-when">适用场景</h2>
+      <ul>
+        <li>NapCat 等协议端可以主动连接 AllBot；AllBot 不需要暴露公网入站端口给平台。</li>
+        <li>希望避免 AllBot 轮询协议端。</li>
+        <li>协议端支持反向 WebSocket（OneBot 11 的 <code>ws-reverse</code> 配置）。</li>
+      </ul>
+
+      <h2 id="reverse-config">建议配置项</h2>
+      <pre><code>"inbound": {
+  "mode": "ws-server",
+  "host": "127.0.0.1",
+  "port": 8796,
+  "path": "/onebot",
+  "token": ""
+}</code></pre>
+      <ul>
+        <li>默认 <code>path = "/onebot"</code>；只接受该路径的升级请求。</li>
+        <li><code>token</code> 留空时沿用账号的 <code>accessToken</code>。</li>
+        <li>推荐只绑定 <code>127.0.0.1</code>；不要把无鉴权端口暴露到公网。</li>
+      </ul>
+
+      <h2 id="reverse-auth">鉴权</h2>
+      <ul>
+        <li>请求头 <code>Authorization: Bearer &lt;token&gt;</code>，或查询参数 <code>?access_token=&lt;token&gt;</code>。</li>
+        <li>路径不匹配返回 <code>404</code>；token 错误返回 <code>401</code>；非 WebSocket 升级请求返回 <code>400</code>。</li>
+      </ul>
+
+      <h2 id="reverse-events">事件与动作</h2>
+      <ul>
+        <li>协议端连入后推送 OneBot 事件；适配器识别 <code>post_type = message</code> / <code>message_sent</code>（OneBot 11）或 <code>type = message</code>（OneBot 12）。</li>
+        <li>出站动作仍走 <code>httpUrl</code>；反向 WS 只改变入站通道，不改变 Outgoing 形状。</li>
+        <li>连接断开后，协议端按自己的重连间隔重新连入；AllBot 保持监听。</li>
+      </ul>
+
+      <h2 id="reverse-flow">消息流向</h2>
+      <div class="sequence" data-sequence="reverse"></div>
+      <div class="sequence-legend">
+        <span class="call"><i></i>请求 / 动作</span>
+        <span class="return"><i></i>返回</span>
+        <span class="event"><i></i>事件推送</span>
+      </div>
+
+      <h2 id="reverse-errors">错误</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>情况</th><th>响应</th><th>处理</th></tr></thead>
+          <tbody>
+            <tr><td>路径不是配置的 <code>path</code></td><td><code>404 Not Found</code></td><td>检查协议端反向 WS 地址</td></tr>
+            <tr><td>token 不匹配</td><td><code>401 Unauthorized</code></td><td>统一协议端与 AllBot 的 token</td></tr>
+            <tr><td>不是 WebSocket 升级</td><td><code>400 Bad Request</code></td><td>确认使用 <code>ws://</code> 而不是 <code>http://</code></td></tr>
+            <tr><td>连接断开</td><td>—</td><td>协议端按重连间隔重试；AllBot 继续监听</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="reverse-ams">与 AMS 的映射</h2>
+      <ul>
+        <li>协议端事件 → AMS Message；消息 ID、会话 ID、发送者字段按 OneBot 规则映射。</li>
+        <li>出站命令仍由 Core 统一做能力检查与降级；WS 只改变入站通道，不改变 Outgoing 形状。</li>
+      </ul>
+    </article>
+
+    <!-- Message -->
+    <article class="page" id="message" hidden>
+      <h1>Message 消息对象</h1>
+      <p class="lead">入站消息、出站落库消息和系统事件都使用同一形状。顶层字段承载身份、会话、发送者与正文段；回复/引用是消息级 <code>replyTo</code>，不放进 <code>segments</code>。</p>
+
+      <h2 id="message-shape">字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>protocolVersion</code></td><td>string</td><td>是</td><td>固定 <code>"1.0"</code>；版本策略见协议正文 §19</td></tr>
+            <tr><td><code>messageId</code></td><td>id</td><td>是</td><td>AllBot 内部消息 ID，重投保持不变</td></tr>
+            <tr><td><code>nativeId</code></td><td>string</td><td>是</td><td>平台消息 ID；仅带 <code>commandId</code> 的本地出站消息可为 <code>null</code></td></tr>
+            <tr><td><code>commandId</code></td><td>id</td><td>否</td><td>本地发送意图 ID；待发送与发送完成后沿用同一个命令</td></tr>
+            <tr><td><code>direction</code></td><td>enum</td><td>是</td><td><code>inbound</code> / <code>outbound</code> / <code>system</code> / <code>unknown</code></td></tr>
+            <tr><td><code>connectionId</code></td><td>id</td><td>是</td><td>账号连接 ID</td></tr>
+            <tr><td><code>conversation.conversationId</code></td><td>id</td><td>是</td><td>AllBot 会话 ID</td></tr>
+            <tr><td><code>conversation.kind</code></td><td>enum</td><td>是</td><td><code>dm</code> / <code>group</code>；频道/子频道用 <code>group</code> + <code>threadId</code></td></tr>
+            <tr><td><code>conversation.nativeId</code></td><td>id</td><td>是</td><td>平台会话 ID</td></tr>
+            <tr><td><code>conversation.threadId</code></td><td>string | null</td><td>是</td><td>无则 <code>null</code></td></tr>
+            <tr><td><code>conversation.title</code></td><td>string</td><td>否</td><td>会话显示名</td></tr>
+            <tr><td><code>sender.senderId</code></td><td>id</td><td>是</td><td>AllBot 侧稳定 ID；无平台 ID 时由 <code>(connectionId, nativeId)</code> 派生</td></tr>
+            <tr><td><code>sender.nativeId</code></td><td>string | null</td><td>否</td><td>平台发送者 ID；<code>system</code> 消息可为 <code>null</code></td></tr>
+            <tr><td><code>sender.name</code></td><td>string</td><td>否</td><td>显示名</td></tr>
+            <tr><td><code>sender.isSelf</code></td><td>boolean</td><td>是</td><td>是否当前账号自己发出；能判定就必须显式给</td></tr>
+            <tr><td><code>sender.type</code></td><td>enum</td><td>否</td><td><code>user</code> / <code>bot</code> / <code>system</code> / <code>unknown</code></td></tr>
+            <tr><td><code>segments</code></td><td>array</td><td>是</td><td>非空数组；未知段转 <code>unsupported</code></td></tr>
+            <tr><td><code>text</code></td><td>string</td><td>是</td><td>由 <code>segments</code> 确定性生成，可为空串</td></tr>
+            <tr><td><code>replyTo</code></td><td>replyTo | null</td><td>否</td><td>消息上的回复/引用字段值，见 <a href="#reply">replyTo</a>；不放进 <code>segments</code>，也不是独立消息</td></tr>
+            <tr><td><code>occurredAt</code></td><td>timestamp</td><td>否</td><td>平台声称时间；不可信时省略</td></tr>
+            <tr><td><code>receivedAt</code></td><td>timestamp</td><td>是</td><td>AllBot 接收时间</td></tr>
+            <tr><td><code>editedAt</code></td><td>timestamp | null</td><td>否</td><td>平台消息编辑时间</td></tr>
+            <tr><td><code>extensions</code></td><td>object</td><td>否</td><td>自描述扩展，见协议正文 §9</td></tr>
+            <tr><td><code>rawRef</code></td><td>id</td><td>否</td><td>审计引用；原文不进公共对象</td></tr>
+            <tr><td><code>delivery.status</code></td><td>commandStatus</td><td>否</td><td>本地出站的队列状态快照；<code>submitted</code> 表示平台接受</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="message-example">示例</h2>
+      <pre><code>{
+  "protocolVersion": "1.0",
+  "messageId": "msg_01J...",
+  "nativeId": "99881",
+  "direction": "inbound",
+  "connectionId": "conn_01J...",
+  "conversation": {
+    "conversationId": "conv_01J...",
+    "kind": "dm",
+    "nativeId": "123456789",
+    "threadId": null,
+    "title": "张三"
+  },
+  "sender": {
+    "senderId": "contact_01J...",
+    "nativeId": "123456789",
+    "name": "张三",
+    "isSelf": false,
+    "type": "user"
+  },
+  "segments": [
+    { "type": "text", "text": "你好" }
+  ],
+  "text": "你好",
+  "replyTo": null,
+  "occurredAt": "2026-11-13T10:00:00.000Z",
+  "receivedAt": "2026-11-13T10:00:00.120Z",
+  "editedAt": null,
+  "extensions": {},
+  "rawRef": null
+}</code></pre>
+
+      <h2 id="message-complex">完整示例</h2>
+      <p>一条同时包含回复、文件、图片、表情、卡片与平台专属卡片的消息。展开每一层可看到字段内容，行末是字段说明。</p>
+      <div class="tree-tools" role="group" aria-label="消息示例的展开状态" style="margin:10px 0;">
+        <button type="button" id="message-expand">全部展开</button>
+        <button type="button" id="message-collapse">全部收起</button>
+        <button type="button" id="message-copy">复制 JSON</button>
+      </div>
+      <div class="json-tree" id="message-example-tree" aria-label="完整消息 JSON 树"></div>
+
+      <h2 id="message-rules">规则</h2>
+      <ul>
+        <li><code>messageId</code> 是内部稳定 ID；平台消息 ID 在 <code>nativeId</code>，两者不能混用。</li>
+        <li><code>text</code> 由段确定性生成：图片 <code>[图片]</code>、文件 <code>[文件: 名称]</code>、卡片用 <code>fallbackText</code>。</li>
+        <li>未知段不丢弃消息，转成 <code>unsupported</code> 保留位置与摘要。</li>
+        <li>出站或 <code>sender.isSelf = true</code> 的消息入库、展示，但不触发自动回复。</li>
+      </ul>
+    </article>
+
+    <!-- replyTo -->
+    <article class="page" id="reply" hidden>
+      <h1>Message.replyTo · 回复与引用</h1>
+      <p class="lead"><code>replyTo</code> 是消息级字段，值是引用对象，不是消息类型，也不是完整消息。能拿到平台消息 ID 时用它；平台只给引用内容、不给 ID 时用 <code>&lt;provider&gt;.quote.v1</code> custom 段。</p>
+
+      <h2 id="reply-fields">字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>messageId</code></td><td>id</td><td>是</td><td>同一会话内被引用消息的内部 ID；出站请求以它定位引用目标</td></tr>
+            <tr><td><code>nativeMessageId</code></td><td>string</td><td>否</td><td>平台原生消息 ID；出站发送以它为准</td></tr>
+            <tr><td><code>mode</code></td><td>enum</td><td>是</td><td><code>quote</code> / <code>thread</code> / <code>passive</code></td></tr>
+            <tr><td><code>fallbackText</code></td><td>string</td><td>否</td><td>目标不支持该 mode 时，按 <code>fallbackPolicy</code> 降级为文本前缀</td></tr>
+            <tr><td><code>expiresAt</code></td><td>timestamp</td><td>否</td><td><code>passive</code> 窗口过期时间，必须由 provider 给出</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="reply-modes">mode 取值</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>mode</th><th>含义</th><th>平台例子</th></tr></thead>
+          <tbody>
+            <tr><td><code>quote</code></td><td>引用某条消息</td><td>OneBot <code>reply</code> 段、飞书 <code>parent_id</code></td></tr>
+            <tr><td><code>thread</code></td><td>线程回复</td><td>飞书 <code>root_id</code>、Matrix relation</td></tr>
+            <tr><td><code>passive</code></td><td>被动回复窗口内回复</td><td>QQ <code>msg_id</code>、公众号 5 秒被动回复</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="reply-example">示例</h2>
+      <p>有平台消息 ID 时：</p>
+      <pre><code>{
+  "replyTo": {
+    "messageId": "msg_01H...",
+    "nativeMessageId": "99880",
+    "mode": "quote",
+    "fallbackText": "> 上一张订单截图"
+  }
+}</code></pre>
+      <p>平台只给引用内容、不给消息 ID 时，使用 custom 引用段：</p>
+      <pre><code>{
+  "type": "custom",
+  "platform": "wecom",
+  "schema": "wecom.quote.v1",
+  "description": "引用消息：被引用消息的发送者与原文，用于在目标平台生成引用块",
+  "payload": {
+    "senderName": "张三",
+    "text": "之前那张订单截图"
+  },
+  "fallbackText": "「引用 张三」之前那张订单截图"
+}</code></pre>
+
+      <h2 id="reply-rules">规则</h2>
+      <ul>
+        <li><code>replyTo</code> 不进 <code>segments</code>；从 OneBot <code>reply</code> 段提升而来，映射回去时再生成段。</li>
+        <li>入站时内部 ID 尚不存在：可把平台 ID 暂填 <code>messageId</code>，但必须同时给出 <code>nativeMessageId</code>；出站以 <code>nativeMessageId</code> 为准。</li>
+        <li>出站前必须查目标 <code>capabilities.reply</code>：声明支持该 mode 才原样发送；否则按 <code>fallbackPolicy</code> 的 <code>reject</code> / <code>text</code> / <code>drop</code> 处理，provider 不得静默丢弃。</li>
+        <li><code>passive</code> 过期返回 <code>REPLY_CONTEXT_EXPIRED</code>；引用摘要只从 <code>visibility = public</code> 的段生成。</li>
+      </ul>
+    </article>
+
+    <!-- Outgoing -->
+    <article class="page" id="outgoing" hidden>
+      <h1>Outgoing 出站命令</h1>
+      <p class="lead">页面和机器人提交的是出站命令；Core 先做能力检查，再按 <code>fallbackPolicy</code> 决定原样发送、转文本或拒绝。</p>
+
+      <h2 id="outgoing-fields">字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>protocolVersion</code></td><td>string</td><td>是</td><td>固定 <code>"1.0"</code></td></tr>
+            <tr><td><code>idempotencyKey</code></td><td>string</td><td>是</td><td>调用方生成；同一调用方内唯一，建议 24 小时内不重复</td></tr>
+            <tr><td><code>target.connectionId</code></td><td>id</td><td>是</td><td>必须属于当前认证主体</td></tr>
+            <tr><td><code>target.conversationId</code></td><td>id</td><td>是</td><td>必须属于该 connection</td></tr>
+            <tr><td><code>segments</code></td><td>array</td><td>是</td><td>非空；只允许出站段类型</td></tr>
+            <tr><td><code>replyTo</code></td><td>replyTo</td><td>否</td><td>回复/引用目标，格式见 <a href="#reply">replyTo</a></td></tr>
+            <tr><td><code>fallbackPolicy</code></td><td>enum</td><td>是</td><td><code>reject</code> / <code>text</code> / <code>drop</code></td></tr>
+            <tr><td><code>expiresAt</code></td><td>timestamp</td><td>否</td><td>过期后不得再调用平台</td></tr>
+            <tr><td><code>extensions</code></td><td>object</td><td>否</td><td>消息级自描述扩展；引用与回复不自动复制入站扩展</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="outgoing-example">示例</h2>
+      <pre><code>{
+  "protocolVersion": "1.0",
+  "idempotencyKey": "web:user_01J:6f2c...",
+  "target": {
+    "connectionId": "conn_01J...",
+    "conversationId": "conv_01J..."
+  },
+  "segments": [
+    { "type": "text", "text": "收到" }
+  ],
+  "replyTo": { "messageId": "msg_01J...", "mode": "quote" },
+  "fallbackPolicy": "reject",
+  "expiresAt": "2026-11-13T10:05:00.000Z"
+}</code></pre>
+
+      <h2 id="outgoing-fallback">降级策略</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>策略</th><th>行为</th><th>结果</th></tr></thead>
+          <tbody>
+            <tr><td><code>reject</code></td><td>不支持时拒绝发送</td><td>返回 <code>UNSUPPORTED_CAPABILITY</code></td></tr>
+            <tr><td><code>text</code></td><td>把 <code>fallbackText</code> 作为文本前缀</td><td>发送成功，记录 transformation</td></tr>
+            <tr><td><code>drop</code></td><td>省略不支持的内容</td><td>发送成功，记录 transformation</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="outgoing-states">命令状态</h2>
+      <pre><code>accepted → queued → sending → submitted
+                       ├──► retry_wait ──► queued
+                       ├──► failed
+                       └──► unknown
+queued / retry_wait → expired
+queued → cancelled</code></pre>
+      <ul>
+        <li><code>submitted</code> 不等于 <code>delivered</code>；<code>delivered</code> 不等于 <code>read</code>。</li>
+        <li>平台没有回执能力时，<code>deliveryStatus</code> 恒为 <code>unknown</code>。</li>
+        <li>请求已发出但响应丢失，或发送租约过期且无结果证据，进入 <code>unknown</code>，需要可信回显或人工对账。</li>
+      </ul>
+
+      <h2 id="outgoing-idempotency">幂等</h2>
+      <ul>
+        <li>同一调用方用相同 <code>idempotencyKey</code> 重放同一意图：返回原命令 ID、消息 ID、当前状态与首次受理的转换。</li>
+        <li>比较范围：动作、目标、内容、引用、降级策略与到期时间。</li>
+        <li>同键但意图不同：<code>IDEMPOTENCY_CONFLICT</code>。</li>
+      </ul>
+    </article>
+
+
+
+
+
+    <!-- 消息段类型 -->
+    <!-- 动作响应 -->
+    <article class="page" id="action-response" hidden>
+      <h1>动作响应</h1>
+      <p class="lead">每个动作都返回统一的结果对象：成功用 <code>ok: true</code> 加动作自己的字段，失败用 <code>ok: false</code> 加稳定的 <code>code</code> 与可读 <code>message</code>；HTTP 状态码同时表达错误类别。</p>
+
+      <div class="note">
+        <strong>与 OneBot 动作响应的区别。</strong> AMS 不使用 <code>status / retcode / data / message / echo</code> 五字段信封：成功与失败都由 <code>ok</code> 区分，错误类别由 HTTP 状态码与字符串 <code>code</code> 表达，请求关联使用 <code>idempotencyKey</code> / <code>commandId</code>，不引入 <code>echo</code>。
+      </div>
+
+      <h2 id="response-format">格式</h2>
+      <p>成功响应统一包含 <code>ok: true</code>；其余字段由具体动作定义。以 <code>send_message</code> 为例：</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段名</th><th>数据类型</th><th>出现条件</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>ok</code></td><td>boolean</td><td>总是</td><td>固定为 <code>true</code></td></tr>
+            <tr><td><code>commandId</code></td><td>id</td><td>成功</td><td>命令 ID，用于状态查询与幂等重放</td></tr>
+            <tr><td><code>messageId</code></td><td>id</td><td>成功</td><td>本地消息 ID，消息时间线的主键</td></tr>
+            <tr><td><code>conversationId</code></td><td>id</td><td>成功</td><td>目标会话 ID</td></tr>
+            <tr><td><code>status</code></td><td>string</td><td>成功</td><td>受理时的命令状态，通常为 <code>accepted</code></td></tr>
+            <tr><td><code>replay</code></td><td>boolean</td><td>成功</td><td>是否为同一幂等键的重放结果</td></tr>
+            <tr><td><code>transformations</code></td><td>array</td><td>可选</td><td>本次受理发生的降级记录</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>失败响应固定包含 <code>ok: false</code>、<code>code</code> 与 <code>message</code>；<code>supportedVersions</code> 只在协议版本不受支持时出现。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段名</th><th>数据类型</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>ok</code></td><td>boolean</td><td>固定为 <code>false</code></td></tr>
+            <tr><td><code>code</code></td><td>string</td><td>稳定错误码；调用方可据此分支</td></tr>
+            <tr><td><code>message</code></td><td>string</td><td>可安全展示的中文说明，不含密钥与原始响应全文</td></tr>
+            <tr><td><code>supportedVersions</code></td><td>string[]</td><td>仅版本错误时出现，列出支持的协议版本</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="response-example">例子</h2>
+      <p>成功，<code>send_message</code> 返回 <code>202 Accepted</code>：</p>
+      <pre><code>{
+  "ok": true,
+  "commandId": "cmd_01J...",
+  "messageId": "msg_01J...",
+  "conversationId": "conv_01J...",
+  "status": "accepted",
+  "replay": false
+}</code></pre>
+      <p>失败，目标能力不支持，返回 <code>422 Unprocessable Entity</code>：</p>
+      <pre><code>{
+  "ok": false,
+  "code": "UNSUPPORTED_CAPABILITY",
+  "message": "该渠道暂不支持所请求的操作"
+}</code></pre>
+
+      <h2 id="response-codes">返回码</h2>
+      <p>HTTP 状态码表达错误类别，<code>code</code> 给出可分支的具体原因。异步发送阶段的失败不在响应里返回，而是通过 <code>command.status</code> 事件的 <code>error.code</code> 表达。</p>
+
+      <h3 id="response-2xx">2xx 成功</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>HTTP</th><th>场景</th></tr></thead>
+          <tbody>
+            <tr><td><code>200</code></td><td>查询类动作成功</td></tr>
+            <tr><td><code>202</code></td><td><code>send_message</code> 已受理；不代表平台已发送</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="response-4xx">4xx 请求错误</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>错误码</th><th>HTTP</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>INVALID_INPUT</code></td><td><code>400</code></td><td>参数、结构或版本错误</td></tr>
+            <tr><td><code>TEXT_TOO_LONG</code></td><td><code>400</code></td><td>正文超过入口上限</td></tr>
+            <tr><td><code>OUTBOUND_UNAVAILABLE</code> / <code>PROVIDER_NOT_FOUND</code></td><td><code>400</code></td><td>目标渠道没有出站实现或渠道未实现</td></tr>
+            <tr><td><code>ACCOUNT_NOT_FOUND</code></td><td><code>400</code></td><td>目标账号不存在</td></tr>
+            <tr><td><code>UNAUTHENTICATED</code></td><td><code>401</code></td><td>未登录或会话过期</td></tr>
+            <tr><td><code>FORBIDDEN</code></td><td><code>403</code></td><td>跨源、缺少 CSRF 或越权</td></tr>
+            <tr><td><code>CONVERSATION_NOT_FOUND</code></td><td><code>404</code></td><td>会话不存在、不属于当前用户，或与 connection 不匹配</td></tr>
+            <tr><td><code>IDEMPOTENCY_CONFLICT</code> / <code>ACCOUNT_ALREADY_BOUND</code></td><td><code>409</code></td><td>同一幂等键对应不同意图，或账号已被其他连接绑定</td></tr>
+            <tr><td><code>PAYLOAD_TOO_LARGE</code></td><td><code>413</code></td><td>请求体超过大小限制</td></tr>
+            <tr><td><code>UNSUPPORTED_MEDIA_TYPE</code></td><td><code>415</code></td><td>Content-Type 不是 <code>application/json</code></td></tr>
+            <tr><td><code>UNSUPPORTED_CAPABILITY</code> / <code>UNSUPPORTED_SEGMENT</code></td><td><code>422</code></td><td>目标能力或段类型不支持</td></tr>
+            <tr><td><code>MEDIA_UNRESOLVED</code> / <code>REPLY_CONTEXT_EXPIRED</code></td><td><code>422</code></td><td>媒体无法解析，或被动回复窗口过期</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="response-5xx">5xx 服务端错误</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>错误码</th><th>HTTP</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>INTERNAL</code></td><td><code>500</code></td><td>未分类内部错误</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="response-async">异步发送错误</h3>
+      <p>以下错误出现在 <code>command.status</code> 事件的 <code>error.code</code> 中，不影响动作受理时的响应：</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>错误码</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>RATE_LIMITED</code></td><td>平台限流；按退避时间重试</td></tr>
+            <tr><td><code>RISK_CONTROL</code></td><td>平台风控；不可连续重试</td></tr>
+            <tr><td><code>UPSTREAM_UNAVAILABLE</code></td><td>平台不可用</td></tr>
+            <tr><td><code>UPSTREAM_RESULT_UNKNOWN</code></td><td>请求已发出但结果未知，需要核对</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="page" id="segment-types" hidden>
+      <h1>消息段类型</h1>
+      <p class="lead">共 13 类入站段、12 类出站段。<code>unsupported</code> 只允许入站；其余类型双向可用，但能否原样发送取决于目标渠道声明的能力。</p>
+
+      <h2 id="segment-common">通用规则</h2>
+      <pre><code>{
+  "type": "image",
+  "id": "seg_01J...",
+  "media": { "...": "MediaRef" },
+  "alt": "订单截图",
+  "extensions": {}
+}</code></pre>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>必填</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>type</code></td><td>是</td><td>段类型</td></tr>
+            <tr><td><code>id</code></td><td>否</td><td>段级稳定标识，只用于降级记录与编辑定位</td></tr>
+            <tr><td><code>extensions</code></td><td>否</td><td>段级扩展，键名必须带命名空间</td></tr>
+            <tr><td>其余字段</td><td>按类型</td><td>直接放在段上，不套 <code>data</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li>段字段直接放在段上；映射到 OneBot 时由 provider 包装成 <code>{ type, data }</code>。</li>
+        <li>未知字段忽略；未知 <code>type</code> 入站转 <code>unsupported</code>，出站拒绝。</li>
+        <li>段顺序保留；顶层 <code>text</code> 由段顺序生成：图片 <code>[图片]</code>、文件 <code>[文件: 名称]</code>、卡片 / custom 用 <code>fallbackText</code>。</li>
+        <li>入站 <code>text.format</code> 未知时归一化为 <code>plain</code>；主动出站只接受已声明的格式。</li>
+      </ul>
+
+      <div class="seg-group-block">
+        <h2 id="segments-text-group">文本与互动</h2>
+
+        <details class="seg-item" open>
+          <summary><code>text</code> 正文 <span class="seg-tag both">双向</span></summary>
+          <div class="seg-body">
+            <p>纯文本或 Markdown 正文。Markdown 只承诺各平台共同支持的子集，不保证布局还原。</p>
+            <div class="table-wrap"><table>
+              <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>text</code></td><td>string</td><td>是</td><td>正文内容</td></tr>
+                <tr><td><code>format</code></td><td>plain | markdown</td><td>否</td><td>默认 <code>plain</code></td></tr>
+              </tbody>
+            </table></div>
+            <h4>示例</h4>
+            <pre><code>{
+  "type": "text",
+  "id": "seg_01J...",
+  "text": "订单已发货，运单号 SF123。",
+  "format": "markdown"
+}</code></pre>
+          </div>
+        </details>
+
+        <details class="seg-item">
+          <summary><code>mention</code> @用户 <span class="seg-tag both">双向</span></summary>
+          <div class="seg-body">
+            <p>行内 @ 某个用户，保留在段顺序中的位置。</p>
+            <div class="table-wrap"><table>
+              <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>userId</code></td><td>id</td><td>否</td><td>AllBot 侧用户 ID</td></tr>
+                <tr><td><code>nativeId</code></td><td>string</td><td>否</td><td>平台用户 ID</td></tr>
+                <tr><td><code>name</code></td><td>string</td><td>否</td><td>显示名</td></tr>
+              </tbody>
+            </table></div>
+            <p class="hint">三个字段至少提供一个。</p>
+            <h4>示例</h4>
+            <pre><code>{
+  "type": "mention",
+  "userId": "contact_01J...",
+  "nativeId": "123456",
+  "name": "张三"
+}</code></pre>
+          </div>
+        </details>
+
+        <details class="seg-item">
+          <summary><code>mention_all</code> @所有人 <span class="seg-tag both">双向</span></summary>
+          <div class="seg-body">
+            <p>群聊 @所有人，无字段。</p>
+            <h4>示例</h4>
+            <pre><code>{ "type": "mention_all" }</code></pre>
+            <p class="hint">单聊或目标平台不支持时，按目标能力与 <code>fallbackPolicy</code> 处理。</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="seg-group-block">
+        <h2 id="segments-media-group">媒体</h2>
+
+        <details class="seg-item">
+          <summary><code>image</code> 图片 <span class="seg-tag both">双向</span></summary>
+          <div class="seg-body">
+            <div class="table-wrap"><table>
+              <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>media</code></td><td>MediaRef</td><td>是</td><td>图片来源；出站必须有 <code>mime</code>、<code>width</code>、<code>height</code></td></tr>
+                <tr><td><code>alt</code></td><td>string</td><td>否</td><td>替代文本</td></tr>
+                <tr><td><code>caption</code></td><td>string</td><td>否</td><td>图片说明</td></tr>
+              </tbody>
+            </table></div>
+            <h4>示例</h4>
+            <pre><code>{
+  "type": "image",
+  "media": {
+    "kind": "url",
+    "url": "https://example.com/orders/123.png",
+    "mime": "image/png",
+    "size": 182734,
+    "width": 1280,
+    "height": 720
+  },
+  "alt": "订单截图"
+}</code></pre>
+          </div>
+        </details>
+
+        <details class="seg-item">
+          <summary><code>video</code> 视频 <span class="seg-tag both">双向</span></summary>
+          <div class="seg-body">
+            <div class="table-wrap"><table>
+              <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>media</code></td><td>MediaRef</td><td>是</td><td>视频来源；出站必须有 <code>mime</code>、<code>width</code>、<code>height</code>、<code>durationMs</code></td></tr>
+                <tr><td><code>caption</code></td><td>string</td><td>否</td><td>视频说明</td></tr>
+                <tr><td><code>durationMs</code></td><td>integer</td><td>否</td><td>会归一化到 <code>media.durationMs</code></td></tr>
+              </tbody>
+            </table></div>
+            <h4>示例</h4>
+            <pre><code>{
+  "type": "video",
+  "media": {
+    "kind": "url",
+    "url": "https://example.com/demo.mp4",
+    "mime": "video/mp4",
+    "size": 5242880,
+    "width": 1280,
+    "height": 720,
+    "durationMs": 12000
+  },
+  "caption": "开箱视频"
+}</code></pre>
+          </div>
+        </details>
+
+        <details class="seg-item">
+          <summary><code>audio</code> 语音 / 音乐 <span class="seg-tag both">双向</span></summary>
+          <div class="seg-body">
+            <div class="table-wrap"><table>
+              <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>media</code></td><td>MediaRef</td><td>是</td><td>音频来源；出站必须有 <code>mime</code>、<code>durationMs</code></td></tr>
+                <tr><td><code>audioKind</code></td><td>voice | music</td><td>否</td><td>默认 <code>voice</code></td></tr>
+                <tr><td><code>title</code></td><td>string</td><td>否</td><td>音乐标题</td></tr>
+                <tr><td><code>durationMs</code></td><td>integer</td><td>否</td><td>会归一化到 <code>media.durationMs</code></td></tr>
+              </tbody>
+            </table></div>
+            <h4>示例</h4>
+            <pre><code>{
+  "type": "audio",
+  "media": {
+    "kind": "url",
+    "url": "https://example.com/voice.amr",
+    "mime": "audio/amr",
+    "size": 24576,
+    "durationMs": 3200
+  },
+  "audioKind": "voice"
+}</code></pre>
+          </div>
+        </details>
+
+        <details class="seg-item">
+          <summary><code>file</code> 文件 <span class="seg-tag both">双向</span></summary>
+          <div class="seg-body">
+            <div class="table-wrap"><table>
+              <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>media</code></td><td>MediaRef</td><td>是</td><td>文件来源；出站必须有 <code>mime</code> 与文件名</td></tr>
+                <tr><td><code>filename</code></td><td>string</td><td>否</td><td><code>media.filename</code> 或段上 <code>filename</code> 至少一个</td></tr>
+                <tr><td><code>caption</code></td><td>string</td><td>否</td><td>文件说明</td></tr>
+              </tbody>
+            </table></div>
+            <h4>示例</h4>
+            <pre><code>{
+  "type": "file",
+  "media": {
+    "kind": "url",
+    "url": "https://example.com/invoice.pdf",
+    "mime": "application/pdf",
+    "size": 524288,
+    "filename": "invoice.pdf"
+  },
+  "filename": "invoice.pdf"
+}</code></pre>
+          </div>
+        </details>
+
+        <details class="seg-item">
+          <summary><code>sticker</code> 表情 <span class="seg-tag both">双向</span></summary>
+          <div class="seg-body">
+            <div class="table-wrap"><table>
+              <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>kind</code></td><td>face | sticker | emoji</td><td>是</td><td>表情类别</td></tr>
+                <tr><td><code>id</code></td><td>string</td><td>否</td><td>平台表情 ID；<code>sticker</code> 的段 <code>id</code> 例外地表示平台表情 ID</td></tr>
+                <tr><td><code>media</code></td><td>MediaRef</td><td>否</td><td>图片贴纸来源</td></tr>
+                <tr><td><code>alt</code></td><td>string</td><td>否</td><td>替代文本</td></tr>
+              </tbody>
+            </table></div>
+            <h4>示例</h4>
+            <pre><code>{ "type": "sticker", "kind": "face", "id": "14", "alt": "微笑" }</code></pre>
+          </div>
+        </details>
+      </div>
+
+      <div class="seg-group-block">
+        <h2 id="segments-structured-group">结构化内容</h2>
+
+        <details class="seg-item">
+          <summary><code>location</code> 位置 <span class="seg-tag both">双向</span></summary>
+          <div class="seg-body">
+            <div class="table-wrap"><table>
+              <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>latitude</code></td><td>number</td><td>是</td><td>-90 ~ 90</td></tr>
+                <tr><td><code>longitude</code></td><td>number</td><td>是</td><td>-180 ~ 180</td></tr>
+                <tr><td><code>title</code></td><td>string</td><td>否</td><td>地点名</td></tr>
+                <tr><td><code>address</code></td><td>string</td><td>否</td><td>详细地址</td></tr>
+              </tbody>
+            </table></div>
+            <h4>示例</h4>
+            <pre><code>{
+  "type": "location",
+  "latitude": 39.9042,
+  "longitude": 116.4074,
+  "title": "天安门",
+  "address": "北京市东城区"
+}</code></pre>
+          </div>
+        </details>
+
+        <details class="seg-item">
+          <summary><code>link</code> 链接 <span class="seg-tag both">双向</span></summary>
+          <div class="seg-body">
+            <div class="table-wrap"><table>
+              <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>url</code></td><td>uri</td><td>是</td><td>目标地址</td></tr>
+                <tr><td><code>title</code></td><td>string</td><td>否</td><td>链接标题</td></tr>
+                <tr><td><code>description</code></td><td>string</td><td>否</td><td>摘要</td></tr>
+                <tr><td><code>thumbnail</code></td><td>MediaRef</td><td>否</td><td>缩略图</td></tr>
+              </tbody>
+            </table></div>
+            <h4>示例</h4>
+            <pre><code>{
+  "type": "link",
+  "url": "https://example.com/order/123",
+  "title": "查看订单",
+  "description": "订单 #123 已发货"
+}</code></pre>
+          </div>
+        </details>
+
+        <details class="seg-item">
+          <summary><code>card</code> 卡片 <span class="seg-tag both">双向</span></summary>
+          <div class="seg-body">
+            <p>由受控内容块和按钮组成的卡片；不支持卡片的平台发送 <code>fallbackText</code>。</p>
+            <div class="table-wrap"><table>
+              <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>title</code></td><td>string</td><td>否</td><td>卡片标题</td></tr>
+                <tr><td><code>subtitle</code></td><td>string</td><td>否</td><td>副标题</td></tr>
+                <tr><td><code>theme</code></td><td>string</td><td>否</td><td>主题名</td></tr>
+                <tr><td><code>blocks</code></td><td>array</td><td>否</td><td>最多 20 个；只允许 text / fields / image / divider / link</td></tr>
+                <tr><td><code>actions</code></td><td>array</td><td>否</td><td>最多 10 个按钮</td></tr>
+                <tr><td><code>fallbackText</code></td><td>string</td><td>是</td><td>降级文本，必填</td></tr>
+              </tbody>
+            </table></div>
+            <h4>block 类型</h4>
+            <div class="table-wrap"><table>
+              <thead><tr><th>block</th><th>必填字段</th></tr></thead>
+              <tbody>
+                <tr><td><code>text</code></td><td><code>text</code>；可选 <code>format</code></td></tr>
+                <tr><td><code>fields</code></td><td><code>fields[]</code>，每项 <code>label</code> + <code>value</code></td></tr>
+                <tr><td><code>image</code></td><td><code>media</code>；可选 <code>alt</code></td></tr>
+                <tr><td><code>divider</code></td><td>无</td></tr>
+                <tr><td><code>link</code></td><td><code>url</code>；可选 <code>title</code></td></tr>
+              </tbody>
+            </table></div>
+            <h4>action 字段</h4>
+            <p><code>id</code>、<code>label</code> 必填；<code>style</code> 可选 <code>default</code> / <code>primary</code> / <code>danger</code>；<code>value</code> 或 <code>url</code> 二选一。</p>
+            <h4>示例</h4>
+            <pre><code>{
+  "type": "card",
+  "title": "订单通知",
+  "subtitle": "订单 #123",
+  "blocks": [
+    { "type": "text", "text": "您的订单已发货", "format": "plain" },
+    { "type": "fields", "fields": [{ "label": "运单号", "value": "SF123" }] },
+    { "type": "divider" },
+    { "type": "link", "url": "https://example.com/order/123", "title": "查看订单" }
+  ],
+  "actions": [
+    { "id": "ack", "label": "知道了", "style": "primary", "value": "ack:123" }
+  ],
+  "fallbackText": "您的订单已发货，运单号 SF123。查看：https://example.com/order/123"
+}</code></pre>
+            <p class="hint">协议不承诺跨平台的布局、表格、轮播或颜色还原；只支持按钮的平台发送 <code>fallbackText</code> + <code>actions</code>。</p>
+          </div>
+        </details>
+      </div>
+
+      <div class="seg-group-block">
+        <h2 id="segments-custom-group">平台专属与兜底</h2>
+
+        <details class="seg-item">
+          <summary><code>custom</code> 平台专属内容 <span class="seg-tag both">双向</span></summary>
+          <div class="seg-body">
+            <p>用于「我们的段模型装不下、但平台确实有」的内容，例如抖音商品卡片、QQ ark、飞书 interactive 卡片。</p>
+            <div class="table-wrap"><table>
+              <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>platform</code></td><td>string</td><td>是</td><td>平台标识</td></tr>
+                <tr><td><code>schema</code></td><td>string</td><td>是</td><td><code>&lt;platform&gt;.&lt;name&gt;.v&lt;major&gt;</code></td></tr>
+                <tr><td><code>description</code></td><td>string</td><td>是</td><td>中文写清这个块是什么、包含哪些信息</td></tr>
+                <tr><td><code>payload</code></td><td>object</td><td>是</td><td>平台原始 JSON，单段 ≤ 32 KiB</td></tr>
+                <tr><td><code>fallbackText</code></td><td>string</td><td>是</td><td>降级文本</td></tr>
+                <tr><td><code>visibility</code></td><td>public | private</td><td>否</td><td>private 只允许原连接内展示</td></tr>
+              </tbody>
+            </table></div>
+            <h4>示例</h4>
+            <pre><code>{
+  "type": "custom",
+  "platform": "wecom",
+  "schema": "wecom.quote.v1",
+  "description": "引用消息：被引用消息的发送者与原文，用于在目标平台生成引用块",
+  "payload": { "senderName": "张三", "text": "之前那张订单截图" },
+  "fallbackText": "「引用 张三」之前那张订单截图"
+}</code></pre>
+            <p class="hint">原样发送要求目标声明支持 <code>custom</code>、平台标识相同，且 <code>capabilities.custom</code> 含完整 schema；否则按 <code>fallbackPolicy</code> 处理。</p>
+          </div>
+        </details>
+
+        <details class="seg-item">
+          <summary><code>unsupported</code> 未知入站内容 <span class="seg-tag inbound">仅入站</span></summary>
+          <div class="seg-body">
+            <p>适配器认不出平台内容时用它兜底，保留消息位置与摘要；出站遇到该类型直接拒绝。</p>
+            <div class="table-wrap"><table>
+              <thead><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>nativeType</code></td><td>string</td><td>是</td><td>平台原始内容类型，例如 <code>ark</code>、<code>interactive</code></td></tr>
+                <tr><td><code>summary</code></td><td>string</td><td>是</td><td>中文摘要，说明这段内容是什么</td></tr>
+                <tr><td><code>rawRef</code></td><td>id</td><td>否</td><td>指向原始报文的审计引用</td></tr>
+              </tbody>
+            </table></div>
+            <h4>示例</h4>
+            <pre><code>{
+  "type": "unsupported",
+  "nativeType": "ark",
+  "summary": "QQ ark 卡片，包含标题与跳转链接",
+  "rawRef": "raw_01J..."
+}</code></pre>
+          </div>
+        </details>
+      </div>
+
+      <h2 id="segment-media">媒体引用 MediaRef</h2>
+      <p><code>image</code>、<code>video</code>、<code>audio</code>、<code>file</code>、<code>sticker</code>、<code>link.thumbnail</code>、<code>card.image</code> 都使用 MediaRef。<code>kind</code> 决定唯一来源，四种来源不能混用。</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>kind</th><th>唯一来源字段</th><th>适用</th></tr></thead>
+          <tbody>
+            <tr><td><code>url</code></td><td><code>url</code></td><td>公网 http(s) URL</td></tr>
+            <tr><td><code>native</code></td><td><code>native</code></td><td>平台素材 ID；必须带 <code>connectionId</code></td></tr>
+            <tr><td><code>uploadId</code></td><td><code>uploadId</code></td><td>AllBot 托管的上传</td></tr>
+            <tr><td><code>data</code></td><td><code>data</code></td><td>base64；≤ 256 KiB</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><code>kind</code> 与<strong>恰好一个</strong>来源字段必填，禁止同时给两个来源。</li>
+        <li>入站宽松、出站严格：出站 <code>image</code> / <code>video</code> 必须有 <code>width</code>、<code>height</code>；<code>audio</code> / <code>video</code> 必须有 <code>durationMs</code>；<code>file</code> 必须有文件名。</li>
+        <li><code>native</code> 必须带 <code>connectionId</code>，禁止跨账号发送；<code>native</code> 与临时 <code>url</code> 必须带 <code>expiresAt</code>。</li>
+        <li>禁止 <code>file://</code>、本地绝对路径与内网地址；AMS v1 不做自动转码。</li>
+      </ul>
+      <pre><code>{
+  "kind": "url",
+  "url": "https://example.com/orders/123.png",
+  "mime": "image/png",
+  "size": 182734,
+  "width": 1280,
+  "height": 720
+}</code></pre>
+    </article>
+
+
+
+
+
+
+
+
+
+    <!-- 消息动作 -->
+    <article class="page" id="message-action" hidden>
+      <h1>消息动作</h1>
+      <p class="lead">动作定义“调用什么、传什么、返回什么”。每个动作给出请求参数、响应数据、请求示例与响应示例；成功与失败都以明确的字段表达，不靠 HTTP 状态码猜结果。</p>
+
+      <div class="note">
+        <strong>与 OneBot 动作信封的区别。</strong> AMS 不使用 <code>{ "action": "...", "params": {...} }</code> 外壳：动作由 HTTP 方法与路径确定，请求体直接是 AMS 对象。响应也不使用 <code>status / retcode / data / message</code> 四字段，而是 <code>ok</code> 加该动作自己的结果字段。
+      </div>
+
+      <p>当前 HTTP API 只定义了一个消息动作：<code>send_message</code>。</p>
+
+      <h2 id="send_message"><code>send_message</code> 发送消息</h2>
+      <p>向目标会话提交一条出站消息。请求体是 AMS <code>Outgoing</code>；<code>202</code> 只表示命令已受理，实际发送由 Outbox 异步完成。</p>
+
+      <div class="action-tabs" data-action="send_message">
+        <div class="action-tablist" role="tablist" aria-label="send_message 定义">
+          <button type="button" class="action-tab" role="tab" aria-selected="true">请求参数</button>
+          <button type="button" class="action-tab" role="tab" aria-selected="false">响应数据</button>
+          <button type="button" class="action-tab" role="tab" aria-selected="false">请求示例</button>
+          <button type="button" class="action-tab" role="tab" aria-selected="false">响应示例</button>
+        </div>
+
+        <div class="action-panel" role="tabpanel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>字段名</th><th>数据类型</th><th>默认值</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>protocolVersion</code></td><td>string</td><td><code>"1.0"</code></td><td>协议版本；当前只接受 <code>"1.0"</code></td></tr>
+                <tr><td><code>idempotencyKey</code></td><td>string</td><td>—</td><td>必填；同一调用方内唯一，建议 24 小时内不重复</td></tr>
+                <tr><td><code>target</code></td><td>object</td><td>—</td><td>发送目标；必须同时给出 <code>connectionId</code> 与 <code>conversationId</code></td></tr>
+                <tr><td><code>target.connectionId</code></td><td>id</td><td>—</td><td>目标账号连接，必须属于当前登录主体</td></tr>
+                <tr><td><code>target.conversationId</code></td><td>id</td><td>—</td><td>目标会话，必须属于该 connection</td></tr>
+                <tr><td><code>segments</code></td><td>Segment[]</td><td>—</td><td>必填且非空；出站只允许 12 类段，<code>unsupported</code> 不可发送</td></tr>
+                <tr><td><code>replyTo</code></td><td>replyTo</td><td><code>null</code></td><td>引用/回复字段；<code>quote</code> / <code>thread</code> / <code>passive</code> 三种模式见 <a href="#reply">Message.replyTo</a></td></tr>
+                <tr><td><code>fallbackPolicy</code></td><td>string</td><td><code>"reject"</code></td><td><code>reject</code> / <code>text</code> / <code>drop</code>；默认拒绝能力不足的内容</td></tr>
+                <tr><td><code>expiresAt</code></td><td>timestamp</td><td>—</td><td>RFC3339；过期后不再调用平台</td></tr>
+                <tr><td><code>extensions</code></td><td>object</td><td><code>{}</code></td><td>消息级自描述扩展，键名必须带命名空间</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="action-panel" role="tabpanel" hidden>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>字段名</th><th>数据类型</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>ok</code></td><td>boolean</td><td>是否受理成功；失败时返回错误对象而不是该字段</td></tr>
+                <tr><td><code>commandId</code></td><td>id</td><td>命令 ID，用于状态查询与幂等重放</td></tr>
+                <tr><td><code>messageId</code></td><td>id</td><td>本地消息 ID；消息时间线的主键</td></tr>
+                <tr><td><code>conversationId</code></td><td>id</td><td>目标会话 ID</td></tr>
+                <tr><td><code>status</code></td><td>string</td><td>受理时的命令状态，通常为 <code>accepted</code></td></tr>
+                <tr><td><code>replay</code></td><td>boolean</td><td>是否为同一幂等键的重放结果</td></tr>
+                <tr><td><code>transformations</code></td><td>array</td><td>可选；本次受理发生的降级记录，页面必须能展示</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="action-panel" role="tabpanel" hidden>
+          <pre><code>{
+  "protocolVersion": "1.0",
+  "idempotencyKey": "web:user_01J:6f2c...",
+  "target": {
+    "connectionId": "conn_01J...",
+    "conversationId": "conv_01J..."
+  },
+  "segments": [
+    { "type": "text", "text": "收到" }
+  ],
+  "replyTo": { "messageId": "msg_01J...", "mode": "quote" },
+  "fallbackPolicy": "reject"
+}</code></pre>
+          <p>字段语义见<a href="#outgoing">Outgoing 出站命令</a>；引用格式见<a href="#reply">Message.replyTo</a>。</p>
+        </div>
+
+        <div class="action-panel" role="tabpanel" hidden>
+          <pre><code>{
+  "ok": true,
+  "commandId": "cmd_01J...",
+  "messageId": "msg_01J...",
+  "conversationId": "conv_01J...",
+  "status": "accepted",
+  "replay": false
+}</code></pre>
+          <ul>
+            <li>成功返回 <code>202 Accepted</code>；同一幂等键重放返回原结果并带 <code>"replay": true</code>。</li>
+            <li>同键但意图不同返回 <code>409 IDEMPOTENCY_CONFLICT</code>。</li>
+            <li><code>202</code> 只表示命令已受理，不代表平台已发送；后续状态看 <code>command.status</code> 事件。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 id="action-state">动作状态</h3>
+      <pre><code>accepted → queued → sending → submitted
+                       ├──► retry_wait ──► queued
+                       ├──► failed
+                       └──► unknown
+queued / retry_wait → expired
+queued → cancelled</code></pre>
+      <ul>
+        <li><code>submitted</code> 不等于 <code>delivered</code>；<code>delivered</code> 不等于 <code>read</code>。</li>
+        <li>平台没有回执能力时，<code>deliveryStatus</code> 恒为 <code>unknown</code>。</li>
+        <li>请求已发出但响应丢失，或发送租约过期且无结果证据，进入 <code>unknown</code>。</li>
+      </ul>
+
+      <h3 id="action-errors">错误</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>错误码</th><th>HTTP</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>INVALID_INPUT</code></td><td><code>400</code></td><td>参数、结构或版本错误；响应带 <code>supportedVersions</code></td></tr>
+            <tr><td><code>TEXT_TOO_LONG</code></td><td><code>400</code></td><td>正文超过 8000 字符的入口上限</td></tr>
+            <tr><td><code>OUTBOUND_UNAVAILABLE</code> / <code>PROVIDER_NOT_FOUND</code></td><td><code>400</code></td><td>目标渠道没有出站实现或渠道未实现</td></tr>
+            <tr><td><code>UNAUTHENTICATED</code> / <code>FORBIDDEN</code></td><td><code>401</code> / <code>403</code></td><td>未登录、缺 CSRF、跨源或越权</td></tr>
+            <tr><td><code>CONVERSATION_NOT_FOUND</code></td><td><code>404</code></td><td>会话不存在、不属于当前用户，或与 connection 不匹配</td></tr>
+            <tr><td><code>UNSUPPORTED_CAPABILITY</code></td><td><code>422</code></td><td>目标能力不支持，且 <code>fallbackPolicy=reject</code></td></tr>
+            <tr><td><code>UNSUPPORTED_SEGMENT</code></td><td><code>422</code></td><td>出站段类型不受支持</td></tr>
+            <tr><td><code>MEDIA_UNRESOLVED</code></td><td><code>422</code></td><td>媒体无法解析</td></tr>
+            <tr><td><code>REPLY_CONTEXT_EXPIRED</code></td><td><code>422</code></td><td>被动回复窗口过期</td></tr>
+            <tr><td><code>IDEMPOTENCY_CONFLICT</code></td><td><code>409</code></td><td>同一幂等键对应不同意图</td></tr>
+            <tr><td><code>UNSUPPORTED_MEDIA_TYPE</code></td><td><code>415</code></td><td>Content-Type 不是 <code>application/json</code></td></tr>
+            <tr><td><code>INTERNAL</code></td><td><code>500</code></td><td>未分类内部错误</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>平台不可用、限流、风控等发生在异步发送阶段，不在 <code>202</code> 响应里返回，而是通过 <code>command.status</code> 事件的 <code>error.code</code> 表达。错误响应形状为 <code>{ ok:false, code, message }</code>。</p>
+
+      <h3 id="action-events">状态事件</h3>
+      <p>发送后的状态通过 SSE 的 <code>command.status</code> 推送，载荷包含 <code>commandId</code>、<code>messageId</code>、<code>nativeId</code>、<code>status</code> 与可选的 <code>error</code> / <code>transformations</code>。</p>
+    </article>
+
+    <!-- 扩展字段 -->
+    <article class="page" id="extensions" hidden>
+      <h1>扩展字段</h1>
+      <p class="lead">平台特有内容必须进协议，但必须写清楚字段是什么。协议提供两个入口：<code>custom</code> 段承载需要按位置渲染的平台块，<code>extensions</code> 对象承载不影响正文的附加元数据。Core 原样保留，不解释。</p>
+
+      <h2 id="extensions-entries">两个入口</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>入口</th><th>用途</th><th>是否参与段顺序</th></tr></thead>
+          <tbody>
+            <tr><td><code>custom</code> 段</td><td>有内容、需要按位置渲染的平台块（卡片、ark、interactive）</td><td>是</td></tr>
+            <tr><td><code>extensions</code> 对象</td><td>消息级或段级的附加元数据，不影响正文渲染</td><td>否</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="extensions-shape">extensions 形状</h2>
+      <pre><code>{
+  "extensions": {
+    "douyin.card": {
+      "description": "抖音商品卡片：商品 ID、标题、价格、封面图、跳转链接",
+      "schema": "douyin.card.v1",
+      "docUrl": "https://example.com/docs/douyin-card",
+      "value": {
+        "productId": "3600123456",
+        "title": "夏季连衣裙",
+        "price": "99.00",
+        "cover": "https://example.com/cover.jpg",
+        "jumpUrl": "https://haohuo.jinritemai.com/..."
+      },
+      "fallbackText": "商品：夏季连衣裙 ￥99",
+      "visibility": "public"
+    }
+  }
+}</code></pre>
+
+      <h2 id="extensions-fields">字段</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>必填</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>键名</td><td>是</td><td><code>&lt;namespace&gt;.&lt;name&gt;</code>；namespace 取 provider id 或 <code>x-&lt;vendor&gt;</code></td></tr>
+            <tr><td><code>description</code></td><td>是</td><td>中文写清「这个字段是什么、包含哪些信息、从哪来」</td></tr>
+            <tr><td><code>schema</code></td><td>否</td><td><code>&lt;namespace&gt;.&lt;name&gt;.v&lt;major&gt;</code> 或绝对 URL</td></tr>
+            <tr><td><code>docUrl</code></td><td>否</td><td>字段文档地址</td></tr>
+            <tr><td><code>value</code></td><td>是</td><td>任意 JSON；单扩展 ≤ 32 KiB，整条消息 ≤ 128 KiB</td></tr>
+            <tr><td><code>fallbackText</code></td><td>否</td><td>降级为文本时使用</td></tr>
+            <tr><td><code>visibility</code></td><td>否</td><td><code>public</code> 或 <code>private</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="extensions-rules">强制规则</h2>
+      <ol>
+        <li><strong>键名必须带命名空间</strong>，禁止无前缀的裸键。</li>
+        <li><code>description</code> 必填；禁止「额外信息」「其他」「raw」这类无信息量描述。</li>
+        <li><code>schema</code> 给就必须是合法版本名或绝对 URL。</li>
+        <li>单个扩展 ≤ 32 KiB；整条消息的 <code>extensions</code> 总和 ≤ 128 KiB。</li>
+        <li>Core 必须原样保留、存储、透传给页面；<strong>不得解释、不得据此路由、不得据此自动回复</strong>。</li>
+        <li>出站扩展通过 <code>Outgoing.extensions</code> 或段级 <code>extensions</code> 显式提交；目标通过 <code>capabilities.extensions.send</code> 声明接受的完整键名。</li>
+        <li><code>visibility=private</code> 仅供原连接的授权视图读取，禁止进入外部交付、导出和机器人事件；出站只传递 <code>public</code> 或省略 visibility 的条目。</li>
+        <li>未知扩展键对消费者不是错误：忽略即可，但必须保留到存储。</li>
+        <li><strong>禁止</strong>在 <code>extensions</code> 或 <code>custom.payload</code> 中放凭据、Cookie、token、带签名参数的临时 URL；这类内容只能进 <code>rawRef</code>。</li>
+      </ol>
+
+      <h2 id="extensions-outbound">出站与降级</h2>
+      <ul>
+        <li>引用与回复<strong>不自动复制</strong>入站扩展。</li>
+        <li>目标未声明该扩展时按 <code>fallbackPolicy</code> 处理；选择 <code>text</code> 必须有明确的 <code>fallbackText</code>。</li>
+        <li>私有扩展在 <code>reject</code> 下拒绝；选择 <code>text</code> / <code>drop</code> 时省略，且不使用其降级文本。</li>
+      </ul>
+
+      <h2 id="extensions-choose">选型规则</h2>
+      <ul>
+        <li>内容需要<strong>按顺序渲染</strong>、有媒体或按钮 ⇒ 用 <code>custom</code> 段。</li>
+        <li>只是附加信息、页面可作为「更多信息」折叠展示 ⇒ 用 <code>extensions</code>。</li>
+        <li>平台原始报文、调试字段、密钥 ⇒ 用 <code>rawRef</code>，不要塞进这两个入口。</li>
+      </ul>
+    </article>
+
+    <nav class="pager" id="pager" aria-label="上一页 / 下一页"></nav>
+  </main>
+
+  <aside class="toc" id="toc" aria-label="本页目录">
+    <div class="toc-title">本页目录</div>
+    <ul id="toc-list"></ul>
+  </aside>
+</div>
+
+<script id="message-example-data" type="application/json">
+{
+  "protocolVersion": "1.0",
+  "messageId": "msg_01JCOMPLEXMESSAGE0000000001",
+  "nativeId": "99881",
+  "direction": "inbound",
+  "connectionId": "conn_01J0A1B2C3D4E5F6G7H8J9K0M",
+  "conversation": {
+    "conversationId": "conv_01J0A1B2C3D4E5F6G7H8J9K0M",
+    "kind": "group",
+    "nativeId": "7654321",
+    "threadId": null,
+    "title": "项目群"
+  },
+  "sender": {
+    "senderId": "contact_01J0R1C2H3M4E5D6I7A8G9E0S",
+    "nativeId": "22334455",
+    "name": "李四",
+    "isSelf": false,
+    "type": "user"
+  },
+  "segments": [
+    { "type": "mention", "userId": "user_01J0M3N5T6I7O8N9S0E1G2M3N", "name": "王五" },
+    { "type": "text", "text": " 麻烦确认下这个订单，附件和截图都在下面。" },
+    {
+      "type": "image",
+      "media": {
+        "kind": "url",
+        "url": "https://example.com/order.png",
+        "mime": "image/png",
+        "size": 183442,
+        "width": 720,
+        "height": 1280
+      },
+      "alt": "订单截图"
+    },
+    {
+      "type": "file",
+      "media": {
+        "kind": "url",
+        "url": "https://example.com/invoice.pdf",
+        "mime": "application/pdf",
+        "size": 524288,
+        "filename": "invoice.pdf"
+      },
+      "filename": "invoice.pdf"
+    },
+    { "type": "sticker", "kind": "sticker", "id": "sticker_123", "alt": "赞" },
+    {
+      "type": "card",
+      "title": "订单通知",
+      "subtitle": "订单 #123",
+      "theme": "default",
+      "blocks": [
+        { "type": "text", "text": "您的订单已发货", "format": "plain" },
+        { "type": "fields", "fields": [{ "label": "运单号", "value": "SF123" }] },
+        { "type": "link", "url": "https://example.com/order/123", "title": "查看订单" }
+      ],
+      "actions": [{ "id": "ack", "label": "知道了", "style": "primary", "value": "ack:123" }],
+      "fallbackText": "您的订单已发货，运单号 SF123。查看：https://example.com/order/123"
+    },
+    {
+      "type": "custom",
+      "platform": "douyin",
+      "schema": "douyin.productCard.v1",
+      "description": "抖音商品卡片：商品 ID、标题、价格、封面图、跳转链接",
+      "payload": {
+        "productId": "3600123456",
+        "title": "夏季连衣裙",
+        "price": "99.00",
+        "cover": "https://example.com/cover.jpg",
+        "jumpUrl": "https://haohuo.jinritemai.com/item/3600123456"
+      },
+      "fallbackText": "商品：夏季连衣裙 ￥99 https://haohuo.jinritemai.com/item/3600123456",
+      "visibility": "public"
+    }
+  ],
+  "text": "@王五 麻烦确认下这个订单，附件和截图都在下面。[图片][文件: invoice.pdf]赞您的订单已发货，运单号 SF123。查看：https://example.com/order/123商品：夏季连衣裙 ￥99 https://haohuo.jinritemai.com/item/3600123456",
+  "replyTo": {
+    "messageId": "msg_01J0R1C2H3M4E5D6I7A8G9E0T",
+    "nativeMessageId": "99880",
+    "mode": "quote",
+    "fallbackText": "> 张三：上一张订单截图"
+  },
+  "occurredAt": "2026-11-13T10:01:00.000Z",
+  "receivedAt": "2026-11-13T10:01:00.150Z",
+  "editedAt": null,
+  "extensions": {
+    "douyin.order": {
+      "description": "抖音订单卡片附带的订单编号，用于业务侧对账",
+      "schema": "douyin.order.v1",
+      "value": { "orderId": "A20261113001" },
+      "fallbackText": "订单号 A20261113001"
+    }
+  },
+  "rawRef": null
+}
+</script>
+<script>
+(function () {
+  'use strict';
+
+  const pages = [...document.querySelectorAll('main .page')];
+  const navLinks = [...document.querySelectorAll('.nav a[data-page]')];
+  const tocList = document.getElementById('toc-list');
+  const pager = document.getElementById('pager');
+  const search = document.getElementById('search');
+  const body = document.body;
+  const menuButton = document.getElementById('menu-toggle');
+  const overlay = document.getElementById('overlay');
+
+  function escapeXml(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  const sequences = {
+    http: {
+      actors: ['应用 / 机器人', 'AllBot HTTP API', 'Core / Outbox', '渠道 Provider'],
+      steps: [
+        { from: 0, to: 1, kind: 'call', label: 'POST /api/messages（Outgoing）' },
+        { from: 1, to: 2, kind: 'call', label: '校验 / 幂等受理' },
+        { from: 1, to: 0, kind: 'return', label: '202 { commandId, messageId }' },
+        { from: 2, to: 3, kind: 'call', label: '能力检查 + 发送' },
+        { from: 2, to: 0, kind: 'event', label: 'command.status（SSE）' }
+      ]
+    },
+    webhook: {
+      actors: ['平台 / 外部系统', 'Provider 接入端点', 'Core', '页面 / SSE'],
+      steps: [
+        { from: 0, to: 1, kind: 'call', label: 'POST /inbound（token）' },
+        { from: 1, to: 2, kind: 'call', label: 'AMS Message' },
+        { from: 2, to: 2, kind: 'call', label: '去重 / 入库' },
+        { from: 2, to: 3, kind: 'event', label: 'message.created' },
+        { from: 1, to: 0, kind: 'return', label: '可选 replyUrl / 平台发送' }
+      ]
+    },
+    forward: {
+      actors: ['AllBot Provider', '平台 WS Server', 'Core', '页面 / SSE'],
+      steps: [
+        { from: 0, to: 1, kind: 'call', label: 'wss 连接（token）' },
+        { from: 1, to: 0, kind: 'return', label: 'event 帧' },
+        { from: 0, to: 2, kind: 'call', label: 'AMS Message' },
+        { from: 2, to: 3, kind: 'event', label: 'message.created' },
+        { from: 0, to: 1, kind: 'call', label: '出站动作（HTTP / WS）' }
+      ]
+    },
+    reverse: {
+      actors: ['协议端 / 平台', 'AllBot WS Server', 'Provider / Core', '页面 / SSE'],
+      steps: [
+        { from: 0, to: 1, kind: 'call', label: 'ws 连接（Bearer / access_token）' },
+        { from: 0, to: 1, kind: 'call', label: 'event 帧' },
+        { from: 1, to: 2, kind: 'call', label: '解析 + AMS Message' },
+        { from: 2, to: 3, kind: 'event', label: 'message.created' },
+        { from: 1, to: 0, kind: 'return', label: '出站动作（HTTP / WS）' }
+      ]
+    }
+  };
+
+  let sequenceCounter = 0;
+
+  function renderSequence(host, spec) {
+    const width = 960;
+    const top = 14;
+    const actorHeight = 42;
+    const actorWidth = 172;
+    const margin = 20;
+    const lifeTop = top + actorHeight + 10;
+    const rowHeight = 56;
+    const height = lifeTop + spec.steps.length * rowHeight + 26;
+    const count = spec.actors.length;
+    const span = count > 1 ? (width - margin * 2 - actorWidth) / (count - 1) : 0;
+    const xs = spec.actors.map((_, index) => margin + actorWidth / 2 + index * span);
+    const uid = 'seq-' + (++sequenceCounter);
+    const colors = { call: '#4f46e5', return: '#94a3b8', event: '#0ea5e9' };
+    const markers = {
+      call: uid + '-call',
+      return: uid + '-return',
+      event: uid + '-event'
+    };
+    const parts = [];
+    parts.push('<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="消息流向图">');
+    parts.push('<defs>');
+    for (const kind of ['call', 'return', 'event']) {
+      parts.push(
+        '<marker id="' + markers[kind] + '" viewBox="0 0 10 10" refX="9" refY="5" ' +
+        'markerWidth="7" markerHeight="7" orient="auto">' +
+        '<path d="M0,0 L10,5 L0,10 z" fill="' + colors[kind] + '"/></marker>'
+      );
+    }
+    parts.push('</defs>');
+    spec.actors.forEach((name, index) => {
+      const x = xs[index] - actorWidth / 2;
+      parts.push('<rect class="actor-box" x="' + x + '" y="' + top + '" width="' + actorWidth + '" height="' + actorHeight + '" rx="9"/>');
+      parts.push('<text class="actor-text" x="' + xs[index] + '" y="' + (top + 26) + '" text-anchor="middle">' + escapeXml(name) + '</text>');
+      parts.push('<line class="lifeline" x1="' + xs[index] + '" y1="' + lifeTop + '" x2="' + xs[index] + '" y2="' + (height - 12) + '"/>');
+    });
+    spec.steps.forEach((step, index) => {
+      const y = lifeTop + 38 + index * rowHeight;
+      const x1 = xs[step.from];
+      const x2 = xs[step.to];
+      const kind = step.kind || 'call';
+      const color = colors[kind] || colors.call;
+      const dash = kind === 'return' ? ' stroke-dasharray="5 4"' : '';
+      if (step.from === step.to) {
+        const d = 'M ' + x1 + ' ' + y + ' C ' + (x1 + 74) + ' ' + y + ', ' +
+          (x1 + 74) + ' ' + (y + 26) + ', ' + x1 + ' ' + (y + 24);
+        parts.push('<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2"' + dash + ' marker-end="url(#' + markers[kind] + ')"/>');
+        parts.push('<text class="seq-label" x="' + (x1 + 84) + '" y="' + (y + 10) + '">' + escapeXml(step.label) + '</text>');
+      } else {
+        parts.push('<line x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '" stroke="' + color + '" stroke-width="2"' + dash + ' marker-end="url(#' + markers[kind] + ')"/>');
+        parts.push('<text class="seq-label" x="' + ((x1 + x2) / 2) + '" y="' + (y - 9) + '" text-anchor="middle">' + escapeXml(step.label) + '</text>');
+      }
+    });
+    parts.push('</svg>');
+    host.innerHTML = parts.join('');
+  }
+
+  document.querySelectorAll('[data-sequence]').forEach((host) => {
+    const spec = sequences[host.dataset.sequence];
+    if (spec) renderSequence(host, spec);
+  });
+
+  // 动作定义标签页：请求参数 / 响应数据 / 请求示例 / 响应示例。
+  document.querySelectorAll('.action-tabs').forEach((tabs) => {
+    const buttons = [...tabs.querySelectorAll('.action-tab')];
+    const panels = [...tabs.querySelectorAll('.action-panel')];
+    buttons.forEach((button, index) => {
+      button.addEventListener('click', () => {
+        buttons.forEach((item, itemIndex) => {
+          item.setAttribute('aria-selected', String(itemIndex === index));
+        });
+        panels.forEach((panel, panelIndex) => {
+          panel.hidden = panelIndex !== index;
+        });
+      });
+    });
+  });
+
+  function slug(text, used) {
+    let base = String(text)
+      .trim()
+      .toLowerCase()
+      .replace(/[^\w一-龥]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'section';
+    let id = base;
+    let index = 2;
+    while (used.has(id)) id = base + '-' + index++;
+    used.add(id);
+    return id;
+  }
+
+  function activePage() {
+    return pages.find((page) => !page.hidden) || pages[0];
+  }
+
+  function buildToc() {
+    const page = activePage();
+    const used = new Set([...document.querySelectorAll('[id]')].map((element) => element.id));
+    const headings = [...page.querySelectorAll('h2, h3')];
+    tocList.replaceChildren();
+    for (const heading of headings) {
+      if (!heading.id) heading.id = slug(heading.textContent, used);
+      else used.add(heading.id);
+      const item = document.createElement('li');
+      item.className = 'depth-' + heading.tagName.slice(1);
+      const link = document.createElement('a');
+      link.href = '#' + heading.id;
+      link.textContent = heading.textContent;
+      item.append(link);
+      tocList.append(item);
+    }
+  }
+
+  function updatePager(pageId) {
+    const index = navLinks.findIndex((link) => link.dataset.page === pageId);
+    const previous = index > 0 ? navLinks[index - 1] : null;
+    const next = index >= 0 && index < navLinks.length - 1 ? navLinks[index + 1] : null;
+    pager.replaceChildren();
+    if (previous) {
+      const link = document.createElement('a');
+      link.href = previous.getAttribute('href');
+      link.innerHTML = '<small>上一页</small><strong>' + previous.textContent + '</strong>';
+      pager.append(link);
+    }
+    if (next) {
+      const link = document.createElement('a');
+      link.className = 'next';
+      link.href = next.getAttribute('href');
+      link.innerHTML = '<small>下一页</small><strong>' + next.textContent + '</strong>';
+      pager.append(link);
+    }
+  }
+
+  function showPage(id) {
+    const target = pages.find((page) => page.id === id) ? id : 'overview';
+    for (const page of pages) page.hidden = page.id !== target;
+    for (const link of navLinks) link.classList.toggle('active', link.dataset.page === target);
+    buildToc();
+    updatePager(target);
+    document.title = (target === 'overview' ? '概览' : navLinks.find((link) => link.dataset.page === target)?.textContent || target) + ' · AMS v1 通信方式 · AllBot';
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    body.classList.remove('nav-open');
+    menuButton.setAttribute('aria-expanded', 'false');
+    search.value = '';
+    for (const link of navLinks) link.hidden = false;
+  }
+
+  function showHash(hash) {
+    const raw = hash.replace(/^#/, '');
+    if (pages.some((page) => page.id === raw)) {
+      showPage(raw);
+      return;
+    }
+    const heading = raw ? document.getElementById(raw) : null;
+    const owner = heading?.closest('.page');
+    if (owner) {
+      showPage(owner.id);
+      requestAnimationFrame(() => heading.scrollIntoView({ block: 'start' }));
+      return;
+    }
+    showPage('overview');
+  }
+
+  window.addEventListener('hashchange', () => showHash(location.hash));
+  showHash(location.hash);
+
+  menuButton.addEventListener('click', () => {
+    const open = !body.classList.contains('nav-open');
+    body.classList.toggle('nav-open', open);
+    menuButton.setAttribute('aria-expanded', String(open));
+  });
+  overlay.addEventListener('click', () => {
+    body.classList.remove('nav-open');
+    menuButton.setAttribute('aria-expanded', 'false');
+  });
+
+  search.addEventListener('input', () => {
+    const query = search.value.trim().toLowerCase();
+    for (const link of navLinks) {
+      link.hidden = Boolean(query) && !link.textContent.toLowerCase().includes(query);
+    }
+  });
+  function findSearchPage(query) {
+    let best = null;
+    for (const page of pages) {
+      const text = page.textContent.toLowerCase();
+      const title = page.querySelector('h1')?.textContent.toLowerCase() ?? '';
+      let score = title.includes(query) ? 100 : 0;
+      let index = -1;
+      while ((index = text.indexOf(query, index + 1)) !== -1) score += 1;
+      if (score > 0 && (!best || score > best.score)) best = { page, score };
+    }
+    return best?.page ?? null;
+  }
+
+  search.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      search.value = '';
+      for (const link of navLinks) link.hidden = false;
+      return;
+    }
+    if (event.key !== 'Enter') return;
+    const query = search.value.trim().toLowerCase();
+    if (!query) return;
+    const page = findSearchPage(query);
+    if (page) location.hash = page.id;
+  });
+
+  // 消息完整示例：可逐层展开的 JSON 树，行末标注中文字段说明。
+  const complexMessage = JSON.parse(document.getElementById('message-example-data').textContent);
+  const messageFieldDocs = {
+    protocolVersion: '协议版本',
+    messageId: '内部消息 ID',
+    nativeId: '平台消息 ID',
+    commandId: '发送命令 ID',
+    direction: '消息方向',
+    connectionId: '账号连接 ID',
+    conversation: '会话',
+    'conversation.conversationId': '内部会话 ID',
+    'conversation.kind': '会话类型',
+    'conversation.nativeId': '平台会话 ID',
+    'conversation.threadId': '线程 ID',
+    'conversation.title': '会话标题',
+    sender: '发送者',
+    'sender.senderId': '发送者内部 ID',
+    'sender.nativeId': '平台发送者 ID',
+    'sender.name': '显示名',
+    'sender.isSelf': '是否自己发出',
+    'sender.type': '发送者类型',
+    segments: '内容段数组',
+    text: '文本摘要',
+    replyTo: '引用/回复关系',
+    'replyTo.messageId': '被引用消息内部 ID',
+    'replyTo.nativeMessageId': '被引用消息平台 ID',
+    'replyTo.mode': '引用模式',
+    'replyTo.fallbackText': '引用降级文本',
+    occurredAt: '平台时间',
+    receivedAt: '接收时间',
+    editedAt: '编辑时间',
+    extensions: '扩展字段',
+    rawRef: '原始报文引用',
+    delivery: '本地投递状态',
+    'delivery.status': '命令状态',
+    'delivery.error': '投递错误',
+    'segments.[]': '内容段',
+    'segments.[].type': '段类型',
+    'segments.[].text': '段正文',
+    'segments.[].userId': '用户 ID',
+    'segments.[].name': '用户名',
+    'segments.[].alt': '替代文本',
+    'segments.[].kind': '表情类型',
+    'segments.[].id': '表情 ID',
+    'segments.[].title': '标题',
+    'segments.[].subtitle': '副标题',
+    'segments.[].theme': '卡片主题',
+    'segments.[].fallbackText': '降级文本',
+    'segments.[].platform': '平台标识',
+    'segments.[].schema': '平台内容 Schema',
+    'segments.[].description': '平台内容说明',
+    'segments.[].visibility': '可见性',
+    'segments.[].filename': '文件名',
+    'segments.[].media': '媒体引用',
+    'segments.[].media.kind': '媒体来源类型',
+    'segments.[].media.url': '媒体地址',
+    'segments.[].media.mime': 'MIME 类型',
+    'segments.[].media.size': '字节数',
+    'segments.[].media.width': '宽度',
+    'segments.[].media.height': '高度',
+    'segments.[].media.filename': '文件名',
+    'segments.[].card.blocks': '卡片内容块',
+    'segments.[].card.blocks.[].type': '块类型',
+    'segments.[].card.blocks.[].text': '块文本',
+    'segments.[].card.blocks.[].format': '文本格式',
+    'segments.[].card.blocks.[].fields': '字段列表',
+    'segments.[].card.blocks.[].fields.[].label': '字段名',
+    'segments.[].card.blocks.[].fields.[].value': '字段值',
+    'segments.[].card.blocks.[].url': '链接地址',
+    'segments.[].card.blocks.[].title': '链接标题',
+    'segments.[].card.actions': '卡片按钮',
+    'segments.[].card.actions.[].id': '按钮 ID',
+    'segments.[].card.actions.[].label': '按钮文字',
+    'segments.[].card.actions.[].style': '按钮样式',
+    'segments.[].card.actions.[].value': '按钮值',
+    'segments.[].custom.payload': '平台原始内容',
+    'segments.[].custom.payload.productId': '商品 ID',
+    'segments.[].custom.payload.title': '商品标题',
+    'segments.[].custom.payload.price': '商品价格',
+    'segments.[].custom.payload.cover': '商品封面',
+    'segments.[].custom.payload.jumpUrl': '商品跳转地址',
+    'extensions.[].description': '扩展说明',
+    'extensions.[].schema': '扩展 Schema',
+    'extensions.[].value': '扩展值',
+    'extensions.[].fallbackText': '扩展降级文本',
+  };
+  const segmentTypeDocs = {
+    mention: '提及用户',
+    text: '文本正文',
+    image: '图片',
+    file: '文件',
+    sticker: '表情',
+    card: '结构化卡片',
+    custom: '平台专属卡片',
+  };
+  const blockTypeDocs = { text: '文本块', fields: '字段块', link: '链接块' };
+
+  function fieldDoc(path) {
+    if (!path || path.length === 0) return '';
+    if (path[0] === 'extensions' && path.length > 1) {
+      if (path.length === 2) return '扩展条目';
+      return messageFieldDocs[`extensions.[].${path[path.length - 1]}`] ?? '';
+    }
+    return messageFieldDocs[path.join('.')] ?? '';
+  }
+
+  function nodeDoc(value, path) {
+    if (path[path.length - 1] !== '[]') return fieldDoc(path);
+    if (path.includes('blocks') && typeof value?.type === 'string') {
+      return blockTypeDocs[value.type] ?? '内容块';
+    }
+    if (path.includes('actions')) return '按钮';
+    if (path.includes('fields')) return '字段';
+    if (path.includes('segments') && typeof value?.type === 'string') {
+      return segmentTypeDocs[value.type] ?? '内容段';
+    }
+    return '';
+  }
+
+  function docNode(text) {
+    if (!text) return null;
+    const span = document.createElement('span');
+    span.className = 'jt-doc';
+    span.textContent = '// ' + text;
+    return span;
+  }
+
+  function primitiveNode(value) {
+    const span = document.createElement('span');
+    if (value === null) {
+      span.className = 'jt-null';
+      span.textContent = 'null';
+    } else if (typeof value === 'string') {
+      span.className = 'jt-str';
+      span.textContent = JSON.stringify(value);
+    } else if (typeof value === 'number') {
+      span.className = 'jt-num';
+      span.textContent = String(value);
+    } else {
+      span.className = 'jt-bool';
+      span.textContent = String(value);
+    }
+    return span;
+  }
+
+  function arrayItemLabel(value, index) {
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      for (const field of ['type', 'label', 'id', 'name']) {
+        if (typeof value[field] === 'string' && value[field].trim() !== '') return value[field];
+      }
+    }
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      return String(value);
+    }
+    return `item ${index + 1}`;
+  }
+
+  function treeRow(key, value, kind, path) {
+    const row = document.createElement('div');
+    row.className = 'jt-row';
+    const name = document.createElement('span');
+    name.className = kind === 'label' ? 'jt-label' : 'jt-key';
+    name.textContent = kind === 'label' ? key + ':' : JSON.stringify(key) + ':';
+    row.append(name, primitiveNode(value));
+    const doc = docNode(fieldDoc(path));
+    if (doc) row.append(doc);
+    return row;
+  }
+
+  function treeNode(value, key, { kind = 'key', open = false, path = [] } = {}) {
+    const isArray = Array.isArray(value);
+    const entries = isArray
+      ? value.map((item, index) => [arrayItemLabel(item, index), item, 'label'])
+      : Object.entries(value).map(([name, item]) => [name, item, 'key']);
+    const details = document.createElement('details');
+    details.className = 'jt-node';
+    details.open = open;
+
+    const summary = document.createElement('summary');
+    if (key !== null) {
+      const name = document.createElement('span');
+      name.className = kind === 'label' ? 'jt-label' : 'jt-key';
+      name.textContent = kind === 'label' ? key + ':' : JSON.stringify(key) + ':';
+      summary.append(name);
+    }
+    const brace = document.createElement('span');
+    brace.className = 'jt-brace';
+    brace.textContent = isArray ? '[' : '{';
+    const meta = document.createElement('span');
+    meta.className = 'jt-meta';
+    meta.textContent = entries.length + ' 项';
+    summary.append(brace, meta);
+    const doc = docNode(nodeDoc(value, path));
+    if (doc) summary.append(doc);
+    details.append(summary);
+
+    const children = document.createElement('div');
+    children.className = 'jt-children';
+    for (const [childKey, childValue, childKind] of entries) {
+      const childIsObject = childValue !== null && typeof childValue === 'object';
+      const childPath = isArray ? path.concat('[]') : path.concat(childKey);
+      children.append(childIsObject
+        ? treeNode(childValue, childKey, { kind: childKind, path: childPath })
+        : treeRow(childKey, childValue, childKind, childPath));
+    }
+    const close = document.createElement('div');
+    close.className = 'jt-close';
+    close.textContent = isArray ? ']' : '}';
+    details.append(children, close);
+    return details;
+  }
+
+  const messageTree = document.getElementById('message-example-tree');
+  messageTree.append(treeNode(complexMessage, null, { open: true }));
+  document.getElementById('message-expand').addEventListener('click', () => {
+    for (const node of messageTree.querySelectorAll('details')) node.open = true;
+  });
+  document.getElementById('message-collapse').addEventListener('click', () => {
+    for (const node of messageTree.querySelectorAll('details')) node.open = false;
+  });
+  document.getElementById('message-copy').addEventListener('click', async () => {
+    const button = document.getElementById('message-copy');
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(complexMessage, null, 2));
+      button.textContent = '已复制';
+    } catch {
+      button.textContent = '复制失败';
+    }
+    setTimeout(() => { button.textContent = '复制 JSON'; }, 1200);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="description" content="AllBot：把 QQ、微信、飞书、钉钉与电商私信收进一个收件箱。">
+  <meta name="theme-color" content="#FCFCFA">
+  <title>AllBot 收件箱</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- ============ 登录 / 注册 ============ -->
+<section id="auth-panel" class="auth-shell" hidden>
+  <div class="auth-scene" aria-hidden="true"></div>
+
+  <div class="auth-window">
+    <div class="auth-brand">
+      <span class="brand-mark" aria-hidden="true">AB</span>
+      <h1>AllBot</h1>
+      <p class="auth-lead">把 QQ、微信、飞书、钉钉和电商私信收进一个收件箱。</p>
+      <ul class="auth-points">
+        <li>一个会话列表，按渠道自动归档</li>
+        <li>回复直接回到原平台，不用来回切换</li>
+        <li>本机运行，账号和消息只留在自己的机器上</li>
+      </ul>
+    </div>
+
+    <div class="card auth-card">
+      <div class="tabs" role="tablist" aria-label="登录或注册">
+        <button type="button" id="tab-login" class="active" role="tab" aria-selected="true">登录</button>
+        <button type="button" id="tab-register" role="tab" aria-selected="false">注册</button>
+      </div>
+
+      <form id="login-form">
+        <label for="login-email">账号（邮箱或用户名）</label>
+        <input id="login-email" type="text" autocomplete="username" required>
+
+        <label for="login-password">密码</label>
+        <input id="login-password" type="password" autocomplete="current-password" required>
+
+        <label for="captcha-answer">验证码</label>
+        <div class="captcha-row">
+          <span id="captcha-box" class="captcha-box" aria-live="polite"></span>
+          <button type="button" id="captcha-refresh" class="ghost compact">换一张</button>
+        </div>
+        <input id="captcha-answer" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="4 位数字" aria-label="图片验证码" required>
+
+        <button type="submit" class="primary">登录</button>
+      </form>
+
+      <form id="register-form" hidden>
+        <label for="register-email">邮箱</label>
+        <input id="register-email" type="email" autocomplete="username" required>
+
+        <label for="register-name">昵称（可选）</label>
+        <input id="register-name" autocomplete="nickname">
+
+        <label for="register-password">密码</label>
+        <input id="register-password" type="password" autocomplete="new-password" minlength="10" required>
+
+        <button type="submit" class="primary">创建账号</button>
+      </form>
+
+      <p id="auth-message" class="message" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 收件箱 ============ -->
+<section id="app-panel" class="app-shell" hidden>
+  <div class="window">
+    <header class="topbar" role="banner">
+      <div class="topbar-brand">
+        <span class="brand-mark small" aria-hidden="true">AB</span>
+        <span class="topbar-name">AllBot</span>
+      </div>
+
+      <div class="topbar-title">
+        <h1>收件箱</h1>
+        <span class="count-pill" id="conversation-count">0 个会话</span>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="search" for="conversation-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+          <input id="conversation-search" type="search" placeholder="搜索会话、账号或内容" autocomplete="off" aria-label="搜索会话">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+        <button type="button" id="open-compose" class="primary compact" aria-label="新消息">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="btn-label">新消息</span>
+        </button>
+        <span id="me-avatar" class="avatar small" aria-hidden="true">A</span>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="rail" aria-label="渠道与导航">
+        <div class="rail-head">
+          <p class="rail-label">收件箱</p>
+        </div>
+
+        <nav class="rail-nav" aria-label="主导航">
+          <button type="button" id="open-inbox" class="rail-item active" aria-current="page" aria-label="全部会话" title="全部会话">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.6 3.4A1 1 0 0 1 4 18.6Z"/></svg>
+            <span>全部会话</span>
+          </button>
+          <button type="button" id="open-accounts" class="rail-item" aria-label="渠道账号" title="渠道账号">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 19 6v5.2c0 4.2-2.8 7.7-7 9.3-4.2-1.6-7-5.1-7-9.3V6Z"/><path d="m9 11.8 2.1 2.1 4-4.2"/></svg>
+            <span>渠道账号</span>
+          </button>
+        </nav>
+
+        <div class="rail-channels">
+          <p class="rail-label">渠道</p>
+          <ul id="rail-channel-list" class="rail-channel-list"></ul>
+        </div>
+
+        <div class="rail-user">
+          <div class="rail-user-text">
+            <strong>我的账号</strong>
+            <span id="me-email"></span>
+          </div>
+          <button type="button" id="logout" class="icon-btn" aria-label="退出登录">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg>
+          </button>
+        </div>
+      </aside>
+
+      <section class="list-pane" aria-label="会话列表">
+        <header class="list-head">
+          <div class="list-title-row">
+            <h2 class="list-title">全部会话</h2>
+            <span class="list-sub" id="list-scope">按最近消息排序</span>
+          </div>
+        </header>
+
+        <ul id="conversation-list" class="conversation-list"></ul>
+        <p id="empty-inbox" class="empty-note" hidden>还没有收到消息。渠道收到的新私信会出现在这里。</p>
+      </section>
+
+      <section class="chat-pane" aria-label="对话">
+        <header class="chat-head">
+          <button type="button" id="back-to-list" class="icon-btn chat-back" aria-label="返回会话列表">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+          </button>
+          <span id="chat-avatar" class="avatar small" aria-hidden="true">?</span>
+          <div class="chat-id">
+            <h2 id="conversation-title">选择一个会话</h2>
+            <p id="conversation-subtitle">左侧会话会显示渠道、账号和对方 ID。</p>
+          </div>
+          <div class="chat-actions">
+            <button type="button" id="rename-conversation" class="icon-btn" aria-label="重命名会话" title="重命名会话" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg>
+            </button>
+            <button type="button" id="chat-status" class="status-chip" aria-label="查看渠道账号与在线状态" title="查看渠道账号与在线状态" hidden></button>
+            <button type="button" id="refresh" class="icon-btn" aria-label="刷新对话">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.4 5.7"/><path d="M20 5v6h-6"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div id="chat-empty" class="chat-empty">
+          <span class="chat-empty-mark" aria-hidden="true">AB</span>
+          <p>从左侧选择会话，在这里查看完整对话并直接回复。消息会回到原平台。</p>
+          <div class="kbd-list">
+            <span><kbd>/</kbd> 搜索</span>
+            <span><kbd>Enter</kbd> 发送</span>
+            <span><kbd>Shift</kbd> + <kbd>Enter</kbd> 换行</span>
+          </div>
+        </div>
+
+        <div id="messages" class="messages" aria-live="polite" hidden></div>
+
+        <form id="reply-form" class="composer" hidden>
+          <div id="quote-preview" class="composer-quote" hidden>
+            <span class="composer-quote-label">正在引用</span>
+            <span id="quote-preview-body"></span>
+            <button type="button" id="quote-cancel" class="icon-btn" aria-label="取消引用">×</button>
+          </div>
+          <div id="mention-menu" class="mention-menu" hidden>
+            <div class="mention-menu-head">
+              <input id="mention-search" class="mention-search" type="search" placeholder="搜索成员或角色">
+              <button type="button" id="mention-close" class="icon-btn" aria-label="关闭提及列表">×</button>
+            </div>
+            <div id="mention-list" class="mention-list"></div>
+          </div>
+          <div id="attachment-preview" class="attachment-preview" hidden></div>
+          <div id="mention-menu" class="mention-menu" hidden>
+            <div class="mention-menu-head">
+              <input id="mention-search" class="mention-search" type="search" placeholder="搜索成员或角色">
+              <button type="button" id="mention-close" class="icon-btn" aria-label="关闭提及列表">×</button>
+            </div>
+            <div id="mention-list" class="mention-list"></div>
+          </div>
+          <div class="composer-row">
+            <label class="sr-only" for="reply-text">输入回复</label>
+            <input id="file-input" type="file" hidden accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip">
+            <button type="button" id="mention-btn" class="icon-btn mention-btn" aria-label="提及成员" hidden>@</button>
+            <button type="button" id="attach-file" class="icon-btn attach-btn" aria-label="添加附件">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 12.5 15 6a3.5 3.5 0 0 1 5 5l-7.5 7.5a5 5 0 0 1-7-7L13 4"/></svg>
+            </button>
+            <button type="button" id="mention-btn" class="icon-btn mention-btn" aria-label="选择 @ 成员" hidden>@</button>
+            <textarea id="reply-text" rows="1" placeholder="输入消息，Enter 发送"></textarea>
+            <button type="submit" class="send-btn" aria-label="发送消息">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 20 4l-4.5 16-4.2-6.1L4 11.5Z"/><path d="m11.3 13.9 4.2-4.2"/></svg>
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 新消息 ============ -->
+<dialog id="compose-dialog" class="dialog" aria-labelledby="compose-title">
+  <form id="compose-form" method="dialog">
+    <header class="dialog-head">
+      <h2 id="compose-title">新消息</h2>
+      <button type="button" id="close-compose" class="icon-btn" aria-label="关闭">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+
+    <label for="compose-channel">渠道</label>
+    <select id="compose-channel" required></select>
+
+    <label for="compose-account">账号</label>
+    <select id="compose-account" required></select>
+
+    <label for="compose-kind">类型</label>
+    <select id="compose-kind">
+      <option value="dm">私聊</option>
+      <option value="group">群聊</option>
+    </select>
+
+    <label for="compose-peer">对方 ID</label>
+    <input id="compose-peer" required maxlength="256" placeholder="平台会话 ID 或用户 ID">
+
+    <label for="compose-text">内容</label>
+    <textarea id="compose-text" rows="4" required maxlength="8000"></textarea>
+
+    <div class="dialog-actions">
+      <button type="button" id="cancel-compose" class="ghost">取消</button>
+      <button type="submit" class="primary">发送</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ============ 渠道账号 ============ -->
+<dialog id="accounts-dialog" class="dialog accounts-dialog" aria-labelledby="accounts-title">
+  <header class="dialog-head">
+    <div>
+      <h2 id="accounts-title">渠道账号</h2>
+      <p class="dialog-sub" id="accounts-sub">绑定新账号、重新登录，并查看每个账号是否在线。</p>
+    </div>
+    <button type="button" id="close-accounts" class="icon-btn" aria-label="关闭">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+  <div id="accounts-body" class="accounts-body" aria-live="polite"></div>
+  <section id="login-flow" class="login-flow" aria-live="polite" hidden></section>
+</dialog>
+
+<p id="app-message" class="toast" role="status"></p>
+
+<!-- ============ 重置密码 ============ -->
+<section id="token-panel" class="auth-shell centered" hidden>
+  <div class="auth-scene" aria-hidden="true"></div>
+  <div class="card auth-card narrow">
+    <span class="brand-mark" aria-hidden="true">AB</span>
+    <h1>重置密码</h1>
+    <p id="token-message" class="message" role="status"></p>
+    <form id="reset-form" hidden>
+      <label for="reset-password">新密码</label>
+      <input id="reset-password" type="password" autocomplete="new-password" minlength="10" required>
+      <button type="submit" class="primary">重置密码</button>
+    </form>
+    <p class="auth-back"><a href="/">返回首页</a></p>
+  </div>
+</section>
+
+<script src="/app.js" type="module"></script>
+</body>
+</html>

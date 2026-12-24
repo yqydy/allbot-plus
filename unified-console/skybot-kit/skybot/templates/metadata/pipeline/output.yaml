@@ -1,0 +1,74 @@
+name: output
+label:
+  en_US: Output Processing
+  zh_Hans: 输出处理
+stages:
+  - name: misc
+    label:
+      en_US: Misc
+      zh_Hans: 杂项
+    config:
+      - name: daily-message-quota-exceeded
+        label:
+          en_US: Daily Message Quota Reached
+          zh_Hans: 每日消息额度已用完
+        description:
+          en_US: "Leave empty to use the Workspace language."
+          zh_Hans: "留空时使用工作区语言的默认提示。"
+        type: string
+        required: false
+        default: ''
+        show_if:
+          field: __system.is_cloud
+          operator: eq
+          value: true
+      - name: tool-call-hint
+        label:
+          en_US: Tool Call Hint
+          zh_Hans: 工具调用提示
+        description:
+          en_US: "Leave empty to use the Workspace language. Use {tools} for tool names. Requires Track Function Calls."
+          zh_Hans: "留空时使用工作区语言的默认提示。 可用 {tools} 插入工具名称，需开启跟踪函数调用。"
+        type: string
+        required: false
+        default: ''
+      - name: runner-not-found-hint
+        label:
+          en_US: Runner Missing Hint
+          zh_Hans: 运行器不存在提示
+        description:
+          en_US: "Leave empty to use the Workspace language. Use {runner} for the runner ID."
+          zh_Hans: "留空时使用工作区语言的默认提示。 可用 {runner} 插入运行器 ID。"
+        type: string
+        required: false
+        default: ''
+      - name: runner-not-authorized-hint
+        label:
+          en_US: Runner Authorization Hint
+          zh_Hans: 运行器未授权提示
+        description:
+          en_US: "Leave empty to use the Workspace language."
+          zh_Hans: "留空时使用工作区语言的默认提示。"
+        type: string
+        required: false
+        default: ''
+      - name: runner-unavailable-hint
+        label:
+          en_US: Runner Unavailable Hint
+          zh_Hans: 运行器不可用提示
+        description:
+          en_US: "Leave empty to use the Workspace language."
+          zh_Hans: "留空时使用工作区语言的默认提示。"
+        type: string
+        required: false
+        default: ''
+      - name: track-function-calls
+        label:
+          en_US: Track Function Calls
+          zh_Hans: 跟踪函数调用
+        description:
+          en_US: If enabled, the function calls will be tracked and output to the user
+          zh_Hans: 启用后，Agent 每次调用工具时都会输出一个提示给用户
+        type: boolean
+        required: true
+        default: false
